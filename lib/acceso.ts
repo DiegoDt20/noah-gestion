@@ -55,3 +55,26 @@ export function fmt(f: string | null | undefined): string {
   const [a, m, d] = f.slice(0, 10).split("-");
   return `${d}/${m}/${a}`;
 }
+
+/** Identificador entero positivo dentro del rango INTEGER de PostgreSQL, o null. */
+export function idValido(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN;
+  return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
+}
+
+/** Texto recortado con longitud máxima: null si está vacío, false si no es texto o es demasiado largo. */
+export function textoValido(v: unknown, max: number): string | null | false {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string" && typeof v !== "number") return false;
+  const t = String(v).trim();
+  if (!t) return null;
+  return t.length > max ? false : t;
+}
+
+export const CORREO_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
+
+/** Lee un cuerpo JSON que debe ser un objeto. */
+export async function cuerpoObjeto(req: Request): Promise<Record<string, any> | null> {
+  const b = await req.json().catch(() => null);
+  return b && typeof b === "object" && !Array.isArray(b) ? b : null;
+}

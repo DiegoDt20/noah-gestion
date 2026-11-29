@@ -27,7 +27,7 @@ try{await db.connect();const users=(await db.query('SELECT id_usuario,correo FRO
  for(const qs of ['','proyecto=0','proyecto=abc','proyecto=2147483648',`proyecto=${p}&proyecto=${p}`,`proyecto=${p}&otro=1`])eq((await req('admin','/api/documentos?'+qs)).status,400);
  eq((await req('admin','/api/documentos/abc')).status,400);eq((await req('admin',`/api/documentos/${d.id_documento}?descargar=0`)).status,400);
  const estado=(await db.query('SELECT activo FROM usuario WHERE id_usuario=$1',[uid('carlos')])).rows[0].activo;
- try{await db.query('UPDATE usuario SET activo=false WHERE id_usuario=$1',[uid('carlos')]);eq((await req('carlos','/api/documentos/'+d.id_documento)).status,404);}finally{await db.query('UPDATE usuario SET activo=$1 WHERE id_usuario=$2',[estado,uid('carlos')]);}
+ try{await db.query('UPDATE usuario SET activo=false WHERE id_usuario=$1',[uid('carlos')]);eq((await req('carlos','/api/documentos/'+d.id_documento)).status,401);}finally{await db.query('UPDATE usuario SET activo=$1 WHERE id_usuario=$2',[estado,uid('carlos')]);}
 
  const fixture=async nombre=>readFile(new URL('./fixtures/rf12/'+nombre,import.meta.url));
  for(const [nombre,esperado] of [['requisitos.pdf','Requisitos del proyecto NOAH'],['acuerdos.docx','Validación de información: árbol, diseño y colaboración.']]){

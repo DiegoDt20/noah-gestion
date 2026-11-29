@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icono from "@/components/Icono";
 
@@ -7,6 +7,8 @@ export default function Login() {
   const router = useRouter();
   const [visible,setVisible] = useState(false);
   const [err, setErr] = useState(""); const [cargando, setCargando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  useEffect(() => { if (new URLSearchParams(location.search).get("sesion") === "expirada") setAviso("Tu sesión terminó o tu acceso cambió. Vuelve a iniciar sesión."); }, []);
   async function entrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setErr(""); setCargando(true);
     const d = Object.fromEntries(new FormData(e.currentTarget).entries());
@@ -36,6 +38,7 @@ export default function Login() {
           <form aria-busy={cargando} onSubmit={entrar} className="space-y-5">
             <div><label className="etiqueta" htmlFor="correo">Correo corporativo</label><input id="correo" name="correo" type="email" autoComplete="username" required autoFocus className="campo" placeholder="nombre@noahtech.pe" /></div>
             <div><label className="etiqueta" htmlFor="clave">Contraseña</label><div className="password-field"><input id="clave" name="clave" type={visible ? "text" : "password"} autoComplete="current-password" required className="campo" placeholder="Ingresa tu contraseña" /><button type="button" onClick={() => setVisible(v => !v)} aria-controls="clave" aria-pressed={visible}>{visible ? "Ocultar" : "Mostrar"}</button></div></div>
+            {aviso && !err && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">{aviso}</p>}
             {err && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">{err}</p>}
             <button className="btn w-full gap-3" disabled={cargando}>{cargando ? "Ingresando…" : "Iniciar sesión"}<Icono nombre="flecha" /></button>
           </form>

@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { exigirSesion } from "@/lib/auth";
 import Formulario from "@/components/Formulario";
 import Modal from "@/components/Modal";
 import Cabecera from "@/components/Cabecera";
@@ -7,6 +8,7 @@ import DirectorioUsuarios from "@/components/DirectorioUsuarios";
 export const dynamic = "force-dynamic";
 
 export default async function Usuarios() {
+  await exigirSesion(["administrador"]);
   const usuarios = await query<any>(`SELECT u.id_usuario, u.nombres, u.apellidos, u.correo, u.activo, u.id_rol, u.id_area FROM usuario u ORDER BY u.id_usuario`);
   const roles = await query<any>("SELECT id_rol, nombre FROM rol ORDER BY id_rol");
   const areas = await query<any>("SELECT id_area, nombre FROM area ORDER BY nombre");

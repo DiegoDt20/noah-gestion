@@ -25,7 +25,19 @@
     "db:migrate:login": "node --env-file=.env.local scripts/migrate-login.mjs",
     "test:login": "node --env-file=.env.local scripts/test-login-limite.mjs",
     "check:ia": "node --env-file=.env.local scripts/check-ia.mjs",
-    "test:claude": "node scripts/test-claude.mjs"
+    "test:claude": "node scripts/test-claude.mjs",
+    "db:migrate:015": "node --env-file=.env.local scripts/migrate-015.mjs",
+    "test:usuarios": "node --env-file=.env.local scripts/test-usuarios-proyectos.mjs",
+    "test:exportacion": "node --env-file=.env.local scripts/test-exportacion.mjs",
+    "db:migrate": "node --env-file=.env.local scripts/migrar.mjs",
+    "doctor": "node --env-file=.env.local scripts/diagnostico.mjs",
+    "local": "node --env-file=.env.local scripts/local.mjs",
+    "db:backup": "node --env-file=.env.local scripts/respaldo.mjs",
+    "db:restore": "node --env-file=.env.local scripts/restaurar.mjs",
+    "test:respaldo": "node --env-file=.env.local scripts/test-respaldo.mjs",
+    "revisar:interfaz": "node --env-file=.env.local scripts/revisar-interfaz.mjs",
+    "test:todo": "node scripts/probar-todo.mjs",
+    "db:init": "node --env-file=.env.local scripts/init-real.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

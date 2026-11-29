@@ -1,4 +1,4 @@
-import { sesionActual } from "@/lib/auth";
+import { exigirSesion } from "@/lib/auth";
 import { query } from "@/lib/db";
 import Formulario from "@/components/Formulario";
 import Modal from "@/components/Modal";
@@ -8,7 +8,7 @@ import ColeccionProyectos from "@/components/ColeccionProyectos";
 export const dynamic = "force-dynamic";
 
 export default async function Proyectos() {
-  const s = (await sesionActual())!;
+  const s = await exigirSesion();
   const v: unknown[] = []; let f = "";
   if (s.rol === "jefe_area") { v.push(s.id); f = "WHERE p.id_jefe=$1"; }
   if (s.rol === "colaborador") { v.push(s.id); f = "WHERE EXISTS (SELECT 1 FROM proyecto_miembro m WHERE m.id_proyecto=p.id_proyecto AND m.id_usuario=$1)"; }

@@ -13,3 +13,8 @@ node_modules
 .vercel/
 .env.*
 !.env.example
+
+# Respaldos de la base: contienen datos personales
+respaldos/
+*.dump
+*.dump.parcial

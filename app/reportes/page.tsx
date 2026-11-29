@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Form from "next/form";
 import { redirect } from "next/navigation";
-import { sesionActual } from "@/lib/auth";
+import { exigirSesion } from "@/lib/auth";
 import { consultarReportes, filtrosReportes, opcionesReportes, urlReportes, TAMANO_PAGINA } from "@/lib/consulta-reportes";
 import { MOMENTO_TEXTO } from "@/lib/reportes";
 import Cabecera from "@/components/Cabecera";
@@ -9,7 +9,7 @@ import { Anillo, Columnas, Dona } from "@/components/Graficos";
 import Icono from "@/components/Icono";
 export const dynamic = "force-dynamic";
 export default async function Reportes({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
-  const s = await sesionActual(); if (!s) redirect("/login");
+  const s = await exigirSesion();
   const params = new URLSearchParams();
   for (const [k,v] of Object.entries(await searchParams)) { if (Array.isArray(v)) v.forEach(x=>params.append(k,x)); else if (v!==undefined) params.append(k,v); }
   let filtros;

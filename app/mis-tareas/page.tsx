@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { sesionActual } from "@/lib/auth";
+import { exigirSesion } from "@/lib/auth";
 import { query } from "@/lib/db";
 import ListaTrabajo from "@/components/ListaTrabajo";
 import Cabecera from "@/components/Cabecera";
@@ -10,7 +10,7 @@ import Icono from "@/components/Icono";
 export const dynamic = "force-dynamic";
 
 export default async function MisTareas() {
-  const s = (await sesionActual())!;
+  const s = await exigirSesion(["administrador","jefe_area","colaborador"]);
   const tareas = await query<any>(
     `SELECT t.*,t.fecha_entrega-(CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date dias, p.nombre proyecto FROM tarea t JOIN proyecto p ON p.id_proyecto=t.id_proyecto WHERE t.id_responsable=$1 ORDER BY t.fecha_entrega`, [s.id]);
   const pendientes=tareas.filter(t=>t.estado!=="entregada");

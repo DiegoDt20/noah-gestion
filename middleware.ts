@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verificar } from "@/lib/auth";
+import { verificar } from "@/lib/token";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const publica = pathname === "/login" || pathname.startsWith("/api/auth");
+  const publica = pathname === "/login" || pathname.startsWith("/api/auth") || pathname === "/api/salud";
   const token = req.cookies.get("token")?.value;
   const s = token ? await verificar(token) : null;
 

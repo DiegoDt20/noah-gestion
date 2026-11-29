@@ -3,7 +3,7 @@
 -- NOAH TECH SOLUTIONS S.A.C.  |  Motor: PostgreSQL 14 o superior
 -- =====================================================================
 
-DROP TABLE IF EXISTS login_intento, consulta_asistente, observacion_ia, fragmento_documento, documento,
+DROP TABLE IF EXISTS historial_tarea, login_intento, consulta_asistente, observacion_ia, fragmento_documento, documento,
                      recordatorio_lectura, alerta, reporte_avance, historial_estado, tarea,
                      proyecto_miembro, proyecto, usuario, area, rol CASCADE;
 
@@ -28,6 +28,7 @@ CREATE TABLE usuario (
     correo        VARCHAR(120) NOT NULL UNIQUE,
     clave_hash    VARCHAR(255) NOT NULL,
     activo        BOOLEAN      NOT NULL DEFAULT TRUE,
+    sesion_version INTEGER     NOT NULL DEFAULT 0,
     creado_en     TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 
@@ -187,3 +188,16 @@ CREATE TABLE IF NOT EXISTS login_intento (
 );
 CREATE INDEX IF NOT EXISTS idx_login_intento_expira ON login_intento(vence_en);
 ALTER TABLE login_intento ENABLE ROW LEVEL SECURITY;
+
+-- Cambios de responsable, fecha y datos de una tarea (migración 015).
+CREATE TABLE IF NOT EXISTS historial_tarea (
+    id_cambio      SERIAL      PRIMARY KEY,
+    id_tarea       INTEGER     NOT NULL REFERENCES tarea(id_tarea) ON DELETE CASCADE,
+    id_usuario     INTEGER     NOT NULL REFERENCES usuario(id_usuario),
+    campo          VARCHAR(20) NOT NULL
+                   CHECK (campo IN ('responsable','fecha_entrega','titulo','descripcion','rol_asignado')),
+    valor_anterior TEXT,
+    valor_nuevo    TEXT,
+    fecha_hora     TIMESTAMP   NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')
+);
+CREATE INDEX IF NOT EXISTS idx_historial_tarea ON historial_tarea(id_tarea, fecha_hora);

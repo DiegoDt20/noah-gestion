@@ -1,7 +1,7 @@
 import { estadoClaude } from "@/lib/claude.mjs";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { sesionActual } from "@/lib/auth";
+import { exigirSesion } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { cargarProyecto, fmt, puedeGestionar, puedeVer } from "@/lib/acceso";
 import Formulario from "@/components/Formulario";
@@ -12,6 +12,7 @@ import Modal from "@/components/Modal";
 import { Anillo, Apiladas, Columnas, Dona } from "@/components/Graficos";
 import { ESTADOS_GRAFICO, estadosGrafico, plazosGrafico } from "@/lib/panel";
 import EditarRepositorio from "@/components/EditarRepositorio";
+import { EditarProyecto, RetirarMiembro } from "@/components/GestionProyecto";
 import IssuesGithub from "@/components/IssuesGithub";
 import AsistenteIA from "@/components/AsistenteIA";
 import ContrasteIA from "@/components/ContrasteIA";
@@ -21,7 +22,7 @@ import { repositorioGithub } from "@/lib/github-repositorio";
 export const dynamic = "force-dynamic";
 
 export default async function Proyecto({ params }: { params: Promise<{ id: string }> }) {
-  const s = (await sesionActual())!;
+  const s = await exigirSesion();
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
   const p = await cargarProyecto(id);
@@ -40,6 +41,13 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
   const candidatos = gestiona ? await query<any>(
     `SELECT u.id_usuario, u.nombres||' '||u.apellidos nombre FROM usuario u JOIN rol r ON r.id_rol=u.id_rol
       WHERE r.nombre='colaborador' AND u.activo AND u.id_usuario NOT IN (SELECT id_usuario FROM proyecto_miembro WHERE id_proyecto=$1) ORDER BY nombre`, [id]) : [];
+  const jefes = s.rol === "administrador" ? await query<{ id_usuario: number; nombre: string }>(
+    `SELECT u.id_usuario, u.nombres||' '||u.apellidos nombre FROM usuario u JOIN rol r ON r.id_rol=u.id_rol
+      WHERE r.nombre='jefe_area' AND u.activo AND u.id_area IS NOT NULL ORDER BY nombre`) : undefined;
+  const cerrado = p.estado === "entregada";
+  const miembrosActivos = await query<{ id_usuario: number; nombre: string }>(
+    `SELECT m.id_usuario, u.nombres||' '||u.apellidos nombre FROM proyecto_miembro m JOIN usuario u ON u.id_usuario=m.id_usuario
+      WHERE m.id_proyecto=$1 AND u.activo ORDER BY nombre`, [id]);
   const accesoIA = s.rol === "gerencia" || (s.rol === "jefe_area" && p.id_jefe === s.id);
   const [reportesIA, documentosIA, observacionesIA, consultasIA] = accesoIA ? await Promise.all([
     query<{id:number;nombre:string}>(`SELECT r.id_reporte id, t.titulo || ' · ' || r.fecha_reporte::text || ' · ' || r.momento nombre FROM reporte_avance r JOIN tarea t ON t.id_tarea=r.id_tarea WHERE t.id_proyecto=$1 ORDER BY r.fecha_hora DESC LIMIT 100`,[id]),
@@ -56,7 +64,7 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
       <div className="project-detail-header">
         <Anillo valor={tareas.length ? Math.round(hechas / tareas.length * 100) : 0} tam={120} grosor={10} color="#4fd1b5" pista="#ffffff1f" />
         <div className="min-w-0 flex-1">
-          <h1>{info.nombre}</h1>
+          <div className="flex flex-wrap items-center gap-3"><h1>{info.nombre}</h1>{cerrado && <span className="chip bg-slate-100 text-slate-700">Cerrado</span>}{gestiona && <EditarProyecto p={{ ...p, descripcion: info.descripcion }} jefes={jefes} />}</div>
           {info.descripcion && <p>{info.descripcion}</p>}
           <dl className="project-facts">
             <div><dt>Tareas</dt><dd>{`${hechas}/${tareas.length}`}</dd></div>
@@ -79,7 +87,7 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
       </dl></section>}
       <div className="mb-5 grid gap-5 xl:grid-cols-3">
         <div id="equipo-proyecto" className="panel h-fit scroll-mt-6">
-          <div className="panel-cab"><h2 className="panel-tit">Equipo <small>{miembros.length}</small></h2>{gestiona && <Modal boton="Añadir" titulo="Asignar miembro" suave>{candidatos.length === 0 ? <p className="text-xs leading-6 text-suave">No hay colaboradores disponibles para agregar. Todos los colaboradores activos ya pertenecen al proyecto.</p> : <Formulario url={`/api/proyectos/${id}/miembros`} boton="Asignar al proyecto">
+          <div className="panel-cab"><h2 className="panel-tit">Equipo <small>{miembros.length}</small></h2>{gestiona && !cerrado && <Modal boton="Añadir" titulo="Asignar miembro" suave>{candidatos.length === 0 ? <p className="text-xs leading-6 text-suave">No hay colaboradores disponibles para agregar. Todos los colaboradores activos ya pertenecen al proyecto.</p> : <Formulario url={`/api/proyectos/${id}/miembros`} boton="Asignar al proyecto">
                 <div><label htmlFor="detalle-id_usuario" className="etiqueta">Colaborador</label><select id="detalle-id_usuario" name="id_usuario" required className="campo" defaultValue=""><option value="" disabled>Elige un colaborador</option>
                   {candidatos.map(c => <option key={c.id_usuario} value={c.id_usuario}>{c.nombre}</option>)}</select></div>
                 <div><label htmlFor="detalle-rol_en_proyecto" className="etiqueta">Rol en el proyecto</label><input id="detalle-rol_en_proyecto" name="rol_en_proyecto" placeholder="Ej. Desarrollador" required className="campo" /></div>
@@ -87,22 +95,22 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
           <ul className="divide-y divide-linea">{miembros.map(m => (
             <li key={m.id_usuario} className="flex items-center gap-3 px-5 py-3">
               <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/10 text-xs font-semibold text-marca">{ini(m.nombre)}</div>
-              <div className="min-w-0 text-sm leading-tight"><div className="truncate font-medium">{m.nombre}</div><div className="text-xs text-suave">{m.rol_en_proyecto}</div></div>
+              <div className="min-w-0 text-sm leading-tight"><div className="truncate font-medium">{m.nombre}</div><div className="text-xs text-suave">{m.rol_en_proyecto}</div></div>{gestiona && m.id_usuario !== p.id_jefe && <RetirarMiembro proyecto={id} id_usuario={m.id_usuario} nombre={m.nombre} />}
             </li>))}</ul>
 
         </div>
         <div id="tareas-proyecto" className="panel min-w-0 overflow-hidden scroll-mt-6 xl:col-span-2">
-          <div className="panel-cab"><h2 className="panel-tit">Tareas <small>{tareas.length}</small></h2>{gestiona && <Modal boton="Nueva tarea" titulo="Asignar tarea"><Formulario url={`/api/proyectos/${id}/tareas`} boton="Asignar tarea">
+          <div className="panel-cab"><h2 className="panel-tit">Tareas <small>{tareas.length}</small></h2>{gestiona && !cerrado && <Modal boton="Nueva tarea" titulo="Asignar tarea"><Formulario url={`/api/proyectos/${id}/tareas`} boton="Asignar tarea">
                 <div><label htmlFor="detalle-titulo" className="etiqueta">Título</label><input id="detalle-titulo" name="titulo" required className="campo" /></div>
                 <div><label htmlFor="detalle-descripcion" className="etiqueta">Descripción</label><textarea id="detalle-descripcion" name="descripcion" rows={2} className="campo" /></div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div><label htmlFor="detalle-id_responsable" className="etiqueta">Responsable</label><select id="detalle-id_responsable" name="id_responsable" required className="campo" defaultValue=""><option value="" disabled>Elige</option>
-                    {miembros.map(m => <option key={m.id_usuario} value={m.id_usuario}>{m.nombre}</option>)}</select></div>
+                    {miembrosActivos.map(m => <option key={m.id_usuario} value={m.id_usuario}>{m.nombre}</option>)}</select></div>
                   <div><label htmlFor="detalle-rol_asignado" className="etiqueta">Rol asignado</label><input id="detalle-rol_asignado" name="rol_asignado" required className="campo" /></div>
                   <div><label htmlFor="detalle-fecha_entrega" className="etiqueta">Fecha de entrega</label><input id="detalle-fecha_entrega" name="fecha_entrega" type="date" required min={p.fecha_inicio} max={p.fecha_entrega} className="campo" /></div>
                 </div>
               </Formulario></Modal>}</div>
-          <div className="p-5"><ListaTrabajo tareas={tareas.map(t=>({...t,editable:s.rol === "administrador" || t.id_responsable === s.id || (s.rol === "jefe_area" && p.id_jefe === s.id),verReportes:s.rol !== "colaborador" || t.id_responsable === s.id}))} /></div>
+          <div className="p-5"><ListaTrabajo gestion={gestiona && !cerrado ? { miembros: miembrosActivos, inicio: p.fecha_inicio, fin: p.fecha_entrega } : undefined} tareas={tareas.map(t=>({...t,editable:!cerrado && (s.rol === "administrador" || t.id_responsable === s.id || (s.rol === "jefe_area" && p.id_jefe === s.id)),verReportes:s.rol !== "colaborador" || t.id_responsable === s.id}))} /></div>
 
         </div>
       </div>

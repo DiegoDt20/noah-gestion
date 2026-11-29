@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     { status: 429, headers: { "Retry-After": String(reserva.segundos), "Cache-Control": "no-store" } }
   );
   const filas = await query<any>(
-    `SELECT u.id_usuario, u.nombres, u.apellidos, u.correo, u.clave_hash, u.id_area, u.activo, r.nombre AS rol
+    `SELECT u.id_usuario, u.nombres, u.apellidos, u.correo, u.clave_hash, u.id_area, u.activo, u.sesion_version, r.nombre AS rol
        FROM usuario u JOIN rol r ON r.id_rol = u.id_rol
       WHERE lower(u.correo) = lower($1)`,
     [correo.trim().toLowerCase()]
@@ -36,6 +36,7 @@ export async function POST(req: Request) {
     correo: u.correo,
     rol: u.rol as Rol,
     id_area: u.id_area,
+    v: u.sesion_version,
   });
   const res = NextResponse.json({ ok: true, rol: u.rol });
   res.cookies.set("token", token, {

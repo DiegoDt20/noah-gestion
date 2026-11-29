@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Form from "next/form";
 import {redirect} from "next/navigation";
-import {sesionActual} from "@/lib/auth";
+import {exigirSesion} from "@/lib/auth";
 import {consultarAlertas,filtrosAlertas,urlAlertas} from "@/lib/alertas";
 import Cabecera from "@/components/Cabecera";
 import Ayuda from "@/components/Ayuda";
@@ -13,7 +13,7 @@ const tipos={tarea_vencida:"Tarea vencida",sin_reporte:"Sin reporte",sin_actuali
 const estados={abierta:"Abiertas",atendida:"Atendidas",resuelta:"Resueltas automáticamente"};
 const fecha=(s:string)=>{const [dia,hora]=s.split(" ");return dia.split("-").reverse().join("/")+" · "+hora;};
 export default async function Alertas({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
- const s=await sesionActual();if(!s)redirect("/login");const params=new URLSearchParams();for(const [k,v]of Object.entries(await searchParams)){if(Array.isArray(v))v.forEach(x=>params.append(k,x));else if(v!==undefined)params.append(k,v);}
+ const s = await exigirSesion();const params=new URLSearchParams();for(const [k,v]of Object.entries(await searchParams)){if(Array.isArray(v))v.forEach(x=>params.append(k,x));else if(v!==undefined)params.append(k,v);}
  let f;try{f=filtrosAlertas(params);}catch(e){return <><Cabecera titulo="Alertas"/><div className="panel p-6"><p role="alert" className="text-red-700">{e instanceof Error?e.message:"Filtros no válidos"}</p><Link className="btn-suave mt-4" href="/alertas">Restablecer consulta</Link></div></>;}
  const datos=await consultarAlertas(s,f);const gestiona=["administrador","jefe_area"].includes(s.rol);
  return <div className="space-y-5"><Cabecera titulo="Alertas"><ActualizarAlertas/></Cabecera>

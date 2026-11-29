@@ -78,6 +78,9 @@ Al final de cada sprint se hace la revisión con el jefe de prácticas y la retr
 | Registrar proyectos | ✅ | – | ✅ | – |
 | Asignar miembros y tareas | ✅ | – | ✅ (sus proyectos) | – |
 | Cambiar estado de una tarea | ✅ | – | ✅ (sus proyectos) | ✅ (sus tareas) |
+| Editar o cerrar un proyecto; reasignar tareas | ✅ | – | ✅ (sus proyectos) | – |
+| Cambiar el jefe de un proyecto | ✅ | – | – | – |
+| Exportar reportes (CSV) | – | ✅ | ✅ (sus proyectos) | – |
 
 ---
 
@@ -126,6 +129,16 @@ Para PostgreSQL remoto usa `DATABASE_SSL=true` y un certificado confiable. Si tu
 npm run db:setup   # crea las tablas y carga datos de ejemplo (borra los datos existentes)
 npm run dev        # abre http://localhost:3000
 ```
+
+### Arranque rápido y diagnóstico
+
+```bash
+npm run local      # inicia la base del proyecto si hace falta y la app en un puerto libre (3002 por defecto)
+npm run doctor     # revisa Node, .env.local, conexión, migraciones pendientes y puertos, sin mostrar secretos
+npm run db:migrate # aplica las migraciones que falten, sin borrar datos
+```
+
+`npm run local` no lanza una segunda copia si la aplicación ya responde en 3000–3020 (dos `next dev` en la misma carpeta corrompen `.next`). Si el puerto de PostgreSQL lo ocupa otro servidor, lo indica y propone `PG_PORT=55440 npm run local -- --base-en-puerto`, que inicia el clúster en ese puerto y actualiza `DATABASE_URL` (guarda una copia en `.env.local.respaldo`).
 
 ### Verificaciones de desarrollo
 
@@ -504,10 +517,10 @@ npm run dev -- --port 3002
 
 **Opción B: conservar los datos de otro equipo.** Git descarga código, no usuarios, proyectos ni documentos guardados en PostgreSQL. Exporta un respaldo con `pg_dump -Fc` desde el equipo de origen, transfiérelo por un medio privado y restáuralo con `pg_restore --no-owner --no-privileges` en una base vacía del equipo de destino. No ejecutes `db:setup` sobre esa base restaurada. Configura las credenciales propias del destino, comprueba la versión del esquema y aplica únicamente las migraciones que falten, después de revisar el SQL y conservar un respaldo.
 
-Para una base que ya tenía el esquema de `ab64d6d`, la migración nueva necesaria es:
+Para una base existente, `npm run doctor` indica qué falta y `npm run db:migrate` lo aplica:
 
 ```bash
-npm run db:migrate:login
+npm run db:migrate
 npm run dev -- --port 3002
 ```
 
@@ -521,7 +534,7 @@ Revisa primero `git status` y conserva tus cambios. Después, con el servidor de
 git switch main
 git pull --ff-only origin main
 npm ci
-npm run db:migrate:login
+npm run db:migrate      # aplica todas las migraciones pendientes (incluida la 015)
 npm run dev -- --port 3002
 ```
 
@@ -601,3 +614,47 @@ npm run dev -- --port 3002
 ```
 
 Si el servidor ya estaba activo, detenerlo con Ctrl+C y volver a iniciarlo para cargar la variable. En Vercel, configurar `ANTHROPIC_API_KEY` como secreto en el entorno correcto y crear un despliegue nuevo. La clave debe pertenecer a una cuenta con acceso al modelo y saldo/cupo de API. El diagnóstico local no verifica esos requisitos externos; una prueba real con documentos ficticios sigue siendo necesaria para aceptar RF-13/RF-14. La decisión vigente es continuar solo con simulación; **el avance funcional permanece en 14/16** hasta esa aceptación. La preparación de Claude no resuelve los pendientes independientes de producción, respaldos, permisos de la nueva tabla de acceso ni la configuración de Vercel.
+
+
+### Sesión del 28/11/2026: verificación integral sin IA real
+
+Se recorrió el plan de verificación (puntos 1 a 8, 10 y 11) usando únicamente simulación para la IA.
+
+**Correcciones de seguridad encontradas al probar**
+
+- **Las sesiones no se revocaban.** El token de 8 horas no se comparaba con la base: un usuario desactivado, con otro rol o con la contraseña restablecida conservaba el acceso hasta que venciera, y cerrar sesión solo borraba la cookie del navegador. Ahora cada solicitud comprueba en la base que el usuario sigue activo y que la versión de sesión coincide (`usuario.sesion_version`, migración 015). Desactivar, cambiar el rol, restablecer la contraseña o cerrar sesión invalida los tokens de inmediato; el rol y el área vigentes se leen de la base. Un token revocado lleva a `/api/auth/salir`, que borra la cookie y muestra un aviso en el inicio de sesión.
+- **`/usuarios` no comprobaba el rol en el servidor**: dependía del rol guardado en el token. Todas las páginas usan ahora `exigirSesion()`.
+- Validación de entradas en usuarios, proyectos, integrantes y tareas: identificadores fuera de rango, textos no válidos o demasiado largos y roles/áreas inexistentes responden 400/404 en lugar de error 500. Los correos se guardan en minúsculas. Siempre debe quedar un administrador activo.
+
+**Funciones nuevas necesarias para el flujo completo**
+
+- Editar nombres, apellidos y correo de un usuario (antes solo rol, área, estado y contraseña).
+- `PATCH /api/proyectos/[id]`: editar nombre, descripción y plazo (rechaza un plazo que deje tareas fuera), cambiar el estado y **cerrar** el proyecto (solo con todas las tareas entregadas). Un proyecto cerrado no admite tareas nuevas, cambios de estado ni ediciones hasta reabrirlo. El administrador puede cambiar el jefe.
+- `PATCH /api/tareas/[id]`: **reasignar responsable**, mover la fecha de entrega y corregir título, rol o descripción. Cada cambio queda en `historial_tarea` y se muestra, junto con los cambios de estado, en «Cambios de la tarea».
+- `DELETE /api/proyectos/[id]/miembros`: retirar un integrante (exige reasignar antes sus tareas abiertas; el jefe no puede retirarse).
+
+**Operación**
+
+| Comando | Qué hace |
+|---|---|
+| `npm run local` / `npm run doctor` / `npm run db:migrate` | Arranque, diagnóstico y migraciones (ver «Arranque rápido»). |
+| `npm run db:init` | Base **real** sin datos demo: se niega si la base tiene tablas; crea un administrador con contraseña temporal (`ADMIN_CORREO`, `ADMIN_NOMBRES`, `ADMIN_APELLIDOS`). |
+| `npm run db:backup` | Respaldo completo con `pg_dump` (incluye documentos), verificado, permisos 600, rotación de 14 copias en `respaldos/` (ignorado por Git). |
+| `npm run db:restore -- archivo` | Restaura solo en una base vacía (`RESTAURAR_EN=uri`), en una transacción única. |
+| `GET /api/salud` | Comprobación pública para monitores externos (200/503, sin detalles). |
+| `instrumentation.ts` | Registra errores del servidor como JSON (`error_servidor`) sin datos personales. |
+
+**Pruebas** (servidor y base demo activos; `TEST_BASE_URL` si no es el puerto 3000)
+
+- `npm run test:todo` ejecuta los 20 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **20/20 correctos**.
+- Nuevas: `test:usuarios` (148 verificaciones: creación, edición, acceso por rol, visibilidad del colaborador y de cada jefe, revocación por desactivación/rol/contraseña/cierre, tokens alterados, bloqueo por intentos, flujo completo de proyecto con reasignación, vencimientos, retiro de integrantes, cierre y reapertura), `test:exportacion` (28: permisos, alcance por rol, filtros, BOM, fórmulas neutralizadas) y `test:respaldo` (13: respaldo, restauración en base temporal y comparación byte a byte).
+- `npm run revisar:interfaz` recorre con Chromium sin ventana todas las pantallas de cada rol a 375 px y 1366 px: detecta desbordes horizontales, controles sin nombre accesible, errores de consola y guarda capturas. Resultado: **sin desbordes horizontales en ninguna vista**; se apiló la cabecera del proyecto en celular. Quedan controles menores de 24 px en el panel de inicio en celular (revisión visual pendiente).
+- Se actualizaron dos pruebas antiguas de IA al mensaje vigente sin clave, y RF-12 ahora espera 401 (sesión revocada) para un usuario desactivado.
+
+**Pendiente**
+
+1. **Punto 9, despliegue en Vercel/Supabase:** requiere la autorización explícita del usuario para enviar `DATABASE_URL` y `JWT_SECRET` al entorno de producción de Vercel, y aplicar `npm run db:migrate` en la base de Supabase (incluye la 015). No se ha hecho.
+2. **Punto 7, revisión visual manual** en un celular real (tamaño de botones del panel, teclado en formularios modales).
+3. **Punto 11, aceptación con personas reales** de cada rol usando una base creada con `db:init`, separada de `noah_gestion_demo`.
+4. **Punto 12, activar Claude** (sin cambios: añadir la clave y ejecutar `npm run check:ia -- --require-key`).
+5. Cerrar sesión ahora cierra **todas** las sesiones del usuario (también en otros dispositivos). Si se necesita cerrar solo una, habría que registrar sesiones individuales.
