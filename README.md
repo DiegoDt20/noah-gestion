@@ -138,6 +138,8 @@ npm run doctor     # revisa Node, .env.local, conexión, migraciones pendientes 
 npm run db:migrate # aplica las migraciones que falten, sin borrar datos
 ```
 
+`npm run presentacion` abre la aplicación con la base `noah_presentacion` (sin cuentas de demostración) en lugar de la de `.env.local`; la base demo queda intacta para las pruebas. Solo puede haber una copia abierta: detén la otra con Ctrl+C antes de cambiar.
+
 `npm run local` no lanza una segunda copia si la aplicación ya responde en 3000–3020 (dos `next dev` en la misma carpeta corrompen `.next`). Si el puerto de PostgreSQL lo ocupa otro servidor, lo indica y propone `PG_PORT=55440 npm run local -- --base-en-puerto`, que inicia el clúster en ese puerto y actualiza `DATABASE_URL` (guarda una copia en `.env.local.respaldo`).
 
 ### Verificaciones de desarrollo
