@@ -13,7 +13,7 @@ import { Anillo, Apiladas, Columnas, Dona } from "@/components/Graficos";
 import { ESTADOS_GRAFICO, estadosGrafico, plazosGrafico } from "@/lib/panel";
 import EditarRepositorio from "@/components/EditarRepositorio";
 import { EditarProyecto, RetirarMiembro } from "@/components/GestionProyecto";
-import IssuesGithub from "@/components/IssuesGithub";
+import RepositorioGithub from "@/components/RepositorioGithub";
 import AsistenteIA from "@/components/AsistenteIA";
 import ContrasteIA from "@/components/ContrasteIA";
 import { indicadoresProyecto } from "@/lib/kpi";
@@ -110,13 +110,13 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
                   <div><label htmlFor="detalle-fecha_entrega" className="etiqueta">Fecha de entrega</label><input id="detalle-fecha_entrega" name="fecha_entrega" type="date" required min={p.fecha_inicio} max={p.fecha_entrega} className="campo" /></div>
                 </div>
               </Formulario></Modal>}</div>
-          <div className="p-5"><ListaTrabajo gestion={gestiona && !cerrado ? { miembros: miembrosActivos, inicio: p.fecha_inicio, fin: p.fecha_entrega } : undefined} tareas={tareas.map(t=>({...t,editable:!cerrado && (s.rol === "administrador" || t.id_responsable === s.id || (s.rol === "jefe_area" && p.id_jefe === s.id)),verReportes:s.rol !== "colaborador" || t.id_responsable === s.id}))} /></div>
+          <div className="p-5"><ListaTrabajo github={github?.replace(/\/$/, "").replace(/\.git$/i, "")} gestion={gestiona && !cerrado ? { miembros: miembrosActivos, inicio: p.fecha_inicio, fin: p.fecha_entrega, github } : undefined} tareas={tareas.map(t=>({...t,editable:!cerrado && (s.rol === "administrador" || t.id_responsable === s.id || (s.rol === "jefe_area" && p.id_jefe === s.id)),verReportes:s.rol !== "colaborador" || t.id_responsable === s.id}))} /></div>
 
         </div>
       </div>
       {(gestiona || github || accesoIA) && <details className="herramientas"><summary><Icono nombre="ia" /><span>{accesoIA ? "GitHub y asistente de IA" : "GitHub"}</span></summary><div>
       {gestiona && <EditarRepositorio proyecto={id} actual={github} />}
-      {github && <IssuesGithub proyecto={id} />}
+      {github && <RepositorioGithub proyecto={id} gestion={gestiona && !cerrado ? { miembros: miembrosActivos, inicio: p.fecha_inicio, fin: p.fecha_entrega } : undefined} />}
       {accesoIA && <AsistenteIA disponible={estadoClaude().configurada} proyecto={id} documentos={documentosIA} />}
       {accesoIA && <ContrasteIA disponible={estadoClaude().configurada} reportes={reportesIA} documentos={documentosIA} />}
       {accesoIA && consultasIA.length > 0 && <section className="panel mt-6"><div className="panel-cab"><h2 className="panel-tit">Consultas guardadas</h2></div><ul className="divide-y divide-linea">{consultasIA.map(c=><li key={c.id} className="p-5"><p className="text-xs text-suave">{c.fecha} · {c.documento}</p><p className="mt-2 text-sm font-semibold">{c.pregunta}</p><p className="mt-2 whitespace-pre-wrap text-sm">{c.respuesta}</p></li>)}</ul></section>}

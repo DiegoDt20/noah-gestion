@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
+import { numeroIssue } from "@/lib/github-datos.mjs";
 import { cuerpoObjeto, error, fechaOk, idValido, puedeGestionar, puedeVer, requerir, textoValido, type ProyectoFila } from "@/lib/acceso";
 
-const CAMPOS = ["titulo", "descripcion", "rol_asignado", "fecha_entrega", "id_responsable"] as const;
+const CAMPOS = ["titulo", "descripcion", "rol_asignado", "fecha_entrega", "id_responsable", "github_issue"] as const;
 
 async function cargar(id: number) {
   const r = await query<ProyectoFila & { id_tarea: number }>(
@@ -24,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return NextResponse.json(filas);
 }
 
-// RF-05: reasignar responsable, cambiar fecha de entrega o editar los datos de la tarea.
+// RF-05: reasignar responsable, cambiar fecha de entrega, editar los datos de la tarea o vincularla con un issue de GitHub.
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const a = await requerir(["jefe_area", "administrador"]);
   if ("r" in a) return a.r;
@@ -40,13 +41,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (b.rol_asignado !== undefined) { const t = textoValido(b.rol_asignado, 60); if (!t) return error("El rol asignado es obligatorio y admite hasta 60 caracteres"); nuevos.rol_asignado = t; }
   if (b.fecha_entrega !== undefined) { if (!fechaOk(b.fecha_entrega)) return error("La fecha de entrega no es válida"); nuevos.fecha_entrega = b.fecha_entrega; }
   if (b.id_responsable !== undefined) { const r = idValido(b.id_responsable); if (!r) return error("Responsable no válido"); nuevos.id_responsable = r; }
+  if (b.github_issue !== undefined) { try { nuevos.github_issue = numeroIssue(b.github_issue); } catch { return error("El número de issue no es válido"); } }
 
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
     const fallo = async (m: string, s = 400) => { await c.query("ROLLBACK"); return error(m, s); };
     const t = (await c.query(
-      `SELECT t.*, p.id_jefe, p.fecha_inicio p_inicio, p.fecha_entrega p_entrega, p.estado p_estado
+      `SELECT t.*, p.id_jefe, p.fecha_inicio p_inicio, p.fecha_entrega p_entrega, p.estado p_estado, p.repositorio_github
          FROM tarea t JOIN proyecto p ON p.id_proyecto=t.id_proyecto WHERE t.id_tarea=$1 FOR UPDATE OF t`, [id])).rows[0];
     if (!t) return fallo("Tarea no encontrada", 404);
     if (!puedeGestionar(a.s, { id_jefe: t.id_jefe } as ProyectoFila)) return fallo("Solo el jefe del proyecto o el administrador puede modificar la tarea", 403);
@@ -58,6 +60,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         `SELECT 1 FROM proyecto_miembro m JOIN usuario u ON u.id_usuario=m.id_usuario
           WHERE m.id_proyecto=$1 AND m.id_usuario=$2 AND u.activo`, [t.id_proyecto, nuevos.id_responsable])).rows;
       if (!m.length) return fallo("El nuevo responsable debe ser un integrante activo del proyecto");
+    }
+    if (nuevos.github_issue && nuevos.github_issue !== t.github_issue) {
+      if (!t.repositorio_github) return fallo("El proyecto no tiene un repositorio de GitHub registrado");
+      const otra = (await c.query("SELECT titulo FROM tarea WHERE id_proyecto=$1 AND github_issue=$2 AND id_tarea<>$3", [t.id_proyecto, nuevos.github_issue, id])).rows[0];
+      if (otra) return fallo(`El issue #${nuevos.github_issue} ya está vinculado a la tarea «${otra.titulo}»`, 409);
     }
 
     const sets: string[] = [], vals: unknown[] = [];
@@ -75,8 +82,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     await c.query(`UPDATE tarea SET ${sets.join(", ")}, actualizado_en=(CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima') WHERE id_tarea=$${vals.length}`, vals);
     await c.query("COMMIT");
     return NextResponse.json({ ok: true, cambios: sets.length });
-  } catch (e) {
+  } catch (e: any) {
     await c.query("ROLLBACK").catch(() => {});
+    if (e?.code === "23505") return error("Ese issue ya está vinculado a otra tarea del proyecto", 409);
     throw e;
   } finally {
     c.release();

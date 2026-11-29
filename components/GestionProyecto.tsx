@@ -36,9 +36,9 @@ export function EditarProyecto({ p, jefes }: {
 }
 
 /** Reasignar responsable, mover la fecha o corregir los datos de una tarea. */
-export function EditarTarea({ t, miembros, inicio, fin }: {
-  t: { id_tarea: number; titulo: string; descripcion: string | null; rol_asignado: string; fecha_entrega: string; id_responsable: number };
-  miembros: Opcion[]; inicio: string; fin: string;
+export function EditarTarea({ t, miembros, inicio, fin, github = false }: {
+  t: { id_tarea: number; titulo: string; descripcion: string | null; rol_asignado: string; fecha_entrega: string; id_responsable: number; github_issue?: number | null };
+  miembros: Opcion[]; inicio: string; fin: string; github?: boolean;
 }) {
   const id = `tarea-${t.id_tarea}`;
   return (
@@ -51,7 +51,8 @@ export function EditarTarea({ t, miembros, inicio, fin }: {
           <div><label htmlFor={`${id}-rol`} className="etiqueta">Rol asignado</label><input id={`${id}-rol`} name="rol_asignado" required maxLength={60} defaultValue={t.rol_asignado} className="campo" /></div>
           <div><label htmlFor={`${id}-fecha`} className="etiqueta">Entrega</label><input id={`${id}-fecha`} name="fecha_entrega" type="date" required min={inicio} max={fin} defaultValue={t.fecha_entrega} className="campo" /></div>
         </div>
-        <p className="text-xs text-suave">Cada cambio de responsable o fecha queda registrado en el historial de la tarea.</p>
+        {github && <div><label htmlFor={`${id}-issue`} className="etiqueta">Issue de GitHub (opcional)</label><input id={`${id}-issue`} name="github_issue" inputMode="numeric" pattern="#?[0-9]{1,10}" placeholder="Ej. 42" defaultValue={t.github_issue ?? ""} className="campo" /><p className="mt-1 text-xs text-suave">Número del issue del repositorio del proyecto. Déjalo vacío para quitar el vínculo.</p></div>}
+        <p className="text-xs text-suave">Cada cambio de responsable, fecha o issue queda registrado en el historial de la tarea.</p>
       </Formulario>
     </Modal>
   );

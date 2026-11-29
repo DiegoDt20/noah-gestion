@@ -195,9 +195,15 @@ CREATE TABLE IF NOT EXISTS historial_tarea (
     id_tarea       INTEGER     NOT NULL REFERENCES tarea(id_tarea) ON DELETE CASCADE,
     id_usuario     INTEGER     NOT NULL REFERENCES usuario(id_usuario),
     campo          VARCHAR(20) NOT NULL
-                   CHECK (campo IN ('responsable','fecha_entrega','titulo','descripcion','rol_asignado')),
+                   CHECK (campo IN ('responsable','fecha_entrega','titulo','descripcion','rol_asignado','github_issue')),
     valor_anterior TEXT,
     valor_nuevo    TEXT,
     fecha_hora     TIMESTAMP   NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')
 );
 CREATE INDEX IF NOT EXISTS idx_historial_tarea ON historial_tarea(id_tarea, fecha_hora);
+
+-- Vínculo de usuarios y tareas con GitHub (migración 016).
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS github_login VARCHAR(39);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usuario_github_login ON usuario (lower(github_login)) WHERE github_login IS NOT NULL;
+ALTER TABLE tarea ADD COLUMN IF NOT EXISTS github_issue INTEGER CONSTRAINT tarea_github_issue_check CHECK (github_issue IS NULL OR github_issue > 0);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tarea_github_issue ON tarea (id_proyecto, github_issue) WHERE github_issue IS NOT NULL;

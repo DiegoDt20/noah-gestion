@@ -1,6 +1,8 @@
 import { exigirSesion } from "@/lib/auth";
 import { query } from "@/lib/db";
+import Link from "next/link";
 import Formulario from "@/components/Formulario";
+import Icono from "@/components/Icono";
 import Modal from "@/components/Modal";
 import Cabecera from "@/components/Cabecera";
 import ColeccionProyectos from "@/components/ColeccionProyectos";
@@ -23,7 +25,7 @@ export default async function Proyectos() {
     ? await query<any>("SELECT u.id_usuario, u.nombres||' '||u.apellidos nombre FROM usuario u JOIN rol r ON r.id_rol=u.id_rol WHERE r.nombre='jefe_area' AND u.activo AND u.id_area IS NOT NULL") : [];
   return (
     <>
-      <Cabecera titulo="Proyectos">{puedeCrear && <Modal boton="Nuevo proyecto" titulo="Nuevo proyecto"><Formulario url="/api/proyectos" boton="Registrar proyecto">
+      <Cabecera titulo="Proyectos">{puedeCrear && <div className="flex flex-wrap gap-2"><Link href="/proyectos/importar" className="btn-suave gap-2"><Icono nombre="descargar" />Importar desde GitHub</Link><Modal boton="Nuevo proyecto" titulo="Nuevo proyecto"><Formulario url="/api/proyectos" boton="Registrar proyecto">
               <div><label htmlFor="proyecto-nombre" className="etiqueta">Nombre del proyecto</label><input id="proyecto-nombre" name="nombre" required className="campo" /></div>
               <div><label htmlFor="proyecto-descripcion" className="etiqueta">Descripción</label><textarea id="proyecto-descripcion" name="descripcion" className="campo" rows={3} /></div>
               <div><label htmlFor="proyecto-github" className="etiqueta">Repositorio de GitHub (opcional)</label><input id="proyecto-github" name="repositorio_github" type="url" maxLength={500} className="campo" placeholder="https://github.com/organizacion/repositorio" /></div>
@@ -35,7 +37,7 @@ export default async function Proyectos() {
                 <div><label htmlFor="proyecto-jefe" className="etiqueta">Jefe de área responsable</label>
                   <select id="proyecto-jefe" name="id_jefe" required className="campo" defaultValue=""><option value="" disabled>Elige un jefe</option>
                     {jefes.map(j => <option key={j.id_usuario} value={j.id_usuario}>{j.nombre}</option>)}</select></div>)}
-            </Formulario></Modal>}</Cabecera>
+            </Formulario></Modal></div>}</Cabecera>
       <ColeccionProyectos proyectos={proys} hoy={hoy} />
     </>
   );

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Usuarios() {
   await exigirSesion(["administrador"]);
-  const usuarios = await query<any>(`SELECT u.id_usuario, u.nombres, u.apellidos, u.correo, u.activo, u.id_rol, u.id_area FROM usuario u ORDER BY u.id_usuario`);
+  const usuarios = await query<any>(`SELECT u.id_usuario, u.nombres, u.apellidos, u.correo, u.activo, u.id_rol, u.id_area, u.github_login FROM usuario u ORDER BY u.id_usuario`);
   const roles = await query<any>("SELECT id_rol, nombre FROM rol ORDER BY id_rol");
   const areas = await query<any>("SELECT id_area, nombre FROM area ORDER BY nombre");
   return (

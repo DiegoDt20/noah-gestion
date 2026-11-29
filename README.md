@@ -415,6 +415,16 @@ Para verificar sesión, alcance y conexión con GitHub usando datos temporales, 
 
 El administrador y el jefe responsable pueden añadir, cambiar o quitar el enlace de GitHub desde el detalle de un proyecto existente. El campo vacío elimina solo el enlace guardado en Noah; no cambia el repositorio en GitHub. Verificación con el servidor y usuarios demo: `node --env-file=.env.local scripts/test-editar-repositorio.mjs`.
 
+### Proyectos vinculados con GitHub (migración 016)
+
+- **Importar un repositorio en uso:** en Proyectos, «Importar desde GitHub» (jefe de área o administrador). Se escribe la URL, Noah muestra los issues abiertos (hasta 300) y propone un responsable por cada uno según el usuario de GitHub registrado en Noah, y una fecha según el hito. El jefe revisa, desmarca lo que no corresponde y crea el proyecto: los responsables pasan al equipo y cada issue elegido queda como tarea vinculada.
+- **Usuario de GitHub de cada persona:** el administrador lo registra en Usuarios. Sirve para sugerir responsables y es único por persona.
+- **Vincular tareas e issues:** al editar una tarea se indica el número del issue (o se deja vacío para quitar el vínculo). Cada cambio queda en «Cambios de la tarea». Las tareas vinculadas muestran `#número` con enlace al issue.
+- **Panel del repositorio** en el detalle del proyecto: issues (con su tarea en Noah), pull requests, hitos con su avance y commits recientes. El jefe puede crear una tarea a partir de un issue abierto.
+- **GitHub sugiere y el jefe confirma:** si un issue se cerró y su tarea no está entregada, o la tarea está entregada y el issue sigue abierto, el panel lo muestra con un botón para confirmar el cambio de estado. Nada cambia sin esa confirmación, para no alterar los indicadores.
+- Todo es de **solo lectura en GitHub** y usa el mismo acceso descrito arriba (repositorios públicos sin token; privados con `GITHUB_READ_TOKEN` y `GITHUB_REPOSITORIES`). Escribir en GitHub desde Noah (crear issues, comentar, cerrar, asignar) requiere una GitHub App y queda para una etapa posterior.
+- Verificación sin red: `npm run test:github` (70 verificaciones: funciones de conversión, usuario de GitHub, importación con sus validaciones y transacción, alcance del panel y vínculos con historial).
+
 La búsqueda léxica y el aislamiento entre proyectos se pueden comprobar con `node --env-file=.env.local scripts/test-busqueda-asistente.mjs`. La prueba real con Anthropic sigue pendiente.
 
 ### Pruebas de IA simuladas
@@ -646,7 +656,7 @@ Se recorrió el plan de verificación (puntos 1 a 8, 10 y 11) usando únicamente
 
 **Pruebas** (servidor y base demo activos; `TEST_BASE_URL` si no es el puerto 3000)
 
-- `npm run test:todo` ejecuta los 20 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **20/20 correctos**.
+- `npm run test:todo` ejecuta los 21 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **21/21 correctos**.
 - Nuevas: `test:usuarios` (148 verificaciones: creación, edición, acceso por rol, visibilidad del colaborador y de cada jefe, revocación por desactivación/rol/contraseña/cierre, tokens alterados, bloqueo por intentos, flujo completo de proyecto con reasignación, vencimientos, retiro de integrantes, cierre y reapertura), `test:exportacion` (28: permisos, alcance por rol, filtros, BOM, fórmulas neutralizadas) y `test:respaldo` (13: respaldo, restauración en base temporal y comparación byte a byte).
 - `npm run revisar:interfaz` recorre con Chromium sin ventana todas las pantallas de cada rol a 375 px y 1366 px: detecta desbordes horizontales, controles sin nombre accesible, errores de consola y guarda capturas. Resultado: **sin desbordes horizontales en ninguna vista**; se apiló la cabecera del proyecto en celular. Quedan controles menores de 24 px en el panel de inicio en celular (revisión visual pendiente).
 - Se actualizaron dos pruebas antiguas de IA al mensaje vigente sin clave, y RF-12 ahora espera 401 (sesión revocada) para un usuario desactivado.

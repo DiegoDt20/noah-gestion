@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { pool } from "@/lib/db";
+import { loginGithub } from "@/lib/github-datos.mjs";
 import { CORREO_RE, cuerpoObjeto, error, idValido, requerir, textoValido } from "@/lib/acceso";
 
 const ROL_ADMIN = 4;
@@ -28,6 +29,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const c = textoValido(b.correo, 120);
     if (!c || !CORREO_RE.test(c)) return error("El correo no es válido");
     add("correo", c.toLowerCase());
+  }
+  if (b.github_login !== undefined) {
+    try { add("github_login", loginGithub(b.github_login)); } catch (e) { return error(e instanceof Error ? e.message : "El usuario de GitHub no es válido"); }
   }
   let id_rol: number | null = null;
   if (b.id_rol !== undefined) {
@@ -77,7 +81,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     await c.query("ROLLBACK").catch(() => {});
-    if (e?.code === "23505") return error("Ya existe un usuario con ese correo", 409);
+    if (e?.code === "23505") return error(e?.constraint === "idx_usuario_github_login" ? "Ese usuario de GitHub ya está asignado a otra persona" : "Ya existe un usuario con ese correo", 409);
     throw e;
   } finally {
     c.release();

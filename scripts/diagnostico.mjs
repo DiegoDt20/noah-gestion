@@ -55,6 +55,7 @@ if (url) {
         '013 repositorio GitHub': "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='proyecto' AND column_name='repositorio_github') ok",
         '014 límite de acceso': "SELECT to_regclass('public.login_intento') IS NOT NULL ok",
         '015 sesiones e historial de tareas': "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='usuario' AND column_name='sesion_version') AND to_regclass('public.historial_tarea') IS NOT NULL ok",
+        '016 vínculos con GitHub': "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='tarea' AND column_name='github_issue') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='usuario' AND column_name='github_login') ok",
       };
       const faltan = [];
       for (const [n, q] of Object.entries(objetos)) if (!(await c.query(q)).rows[0].ok) faltan.push(n);

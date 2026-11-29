@@ -21,6 +21,7 @@ const PASOS = [
   ['RF-16 Exportación', npm, ['run', '-s', 'test:exportacion']],
   ['Repositorio GitHub (sin red)', process.execPath, ['--env-file=.env.local', 'scripts/test-repositorio-github.mjs']],
   ['Editar repositorio', process.execPath, ['--env-file=.env.local', 'scripts/test-editar-repositorio.mjs']],
+  ['GitHub: importar y vincular (sin red)', npm, ['run', '-s', 'test:github']],
   ['IA: cliente simulado', npm, ['run', '-s', 'test:claude']],
   ['IA: permisos', process.execPath, ['--env-file=.env.local', 'scripts/test-ia-permisos.mjs']],
   ['IA: búsqueda del asistente', process.execPath, ['--env-file=.env.local', 'scripts/test-busqueda-asistente.mjs']],

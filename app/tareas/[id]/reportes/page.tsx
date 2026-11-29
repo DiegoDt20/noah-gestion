@@ -33,6 +33,7 @@ export default async function Reportes({ params }: { params: Promise<{ id:string
                 WHEN 'fecha_entrega' THEN 'Fecha de entrega: '||to_char(h.valor_anterior::date,'DD/MM/YYYY')||' → '||to_char(h.valor_nuevo::date,'DD/MM/YYYY')
                 WHEN 'titulo' THEN 'Título: '||COALESCE(h.valor_anterior,'—')||' → '||COALESCE(h.valor_nuevo,'—')
                 WHEN 'rol_asignado' THEN 'Rol: '||COALESCE(h.valor_anterior,'—')||' → '||COALESCE(h.valor_nuevo,'—')
+                WHEN 'github_issue' THEN 'Issue de GitHub: '||COALESCE('#'||h.valor_anterior,'sin vínculo')||' → '||COALESCE('#'||h.valor_nuevo,'sin vínculo')
                 ELSE 'Descripción actualizada' END, h.id_cambio
          FROM historial_tarea h JOIN usuario u ON u.id_usuario=h.id_usuario
          LEFT JOIN usuario ra ON h.campo='responsable' AND ra.id_usuario=h.valor_anterior::int

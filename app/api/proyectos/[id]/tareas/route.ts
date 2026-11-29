@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { numeroIssue } from "@/lib/github-datos.mjs";
 import { cargarProyecto, cuerpoObjeto, error, fechaOk, idValido, puedeGestionar, requerir, textoValido } from "@/lib/acceso";
 
 // RF-05: asignación de tareas con su responsable, rol y fecha de entrega
@@ -29,11 +30,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     "SELECT 1 FROM proyecto_miembro m JOIN usuario u ON u.id_usuario=m.id_usuario WHERE m.id_proyecto=$1 AND m.id_usuario=$2 AND u.activo",
     [p.id_proyecto, id_responsable]);
   if (!miembro.length) return error("El responsable debe ser un integrante activo del proyecto");
+  let github_issue: number | null;
+  try { github_issue = numeroIssue(b.github_issue); } catch { return error("El número de issue no es válido"); }
+  if (github_issue) {
+    if (!p.repositorio_github) return error("El proyecto no tiene un repositorio de GitHub registrado");
+    const otra = await query<{ titulo: string }>("SELECT titulo FROM tarea WHERE id_proyecto=$1 AND github_issue=$2", [p.id_proyecto, github_issue]);
+    if (otra.length) return error(`El issue #${github_issue} ya está vinculado a la tarea «${otra[0].titulo}»`, 409);
+  }
 
   const r = await query(
-    `INSERT INTO tarea (id_proyecto,id_responsable,titulo,descripcion,rol_asignado,fecha_entrega)
-     VALUES ($1,$2,$3,$4,$5,$6) RETURNING id_tarea`,
-    [p.id_proyecto, id_responsable, titulo, descripcion, rol_asignado, fecha_entrega]
-  );
+    `INSERT INTO tarea (id_proyecto,id_responsable,titulo,descripcion,rol_asignado,fecha_entrega,github_issue)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id_tarea`,
+    [p.id_proyecto, id_responsable, titulo, descripcion, rol_asignado, fecha_entrega, github_issue]
+  ).catch(e => { if (e?.code === "23505") return null; throw e; });
+  if (!r) return error("Ese issue ya está vinculado a otra tarea del proyecto", 409);
   return NextResponse.json({ ok: true, id_tarea: r[0].id_tarea }, { status: 201 });
 }
