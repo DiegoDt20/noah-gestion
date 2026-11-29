@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const repo = repoDesdeUrl(new URL(req.url).searchParams.get("url"));
     if (!repo) return error("Indica la URL del repositorio");
     const [info, iss, hit] = await Promise.all([
-      consultarRepo(repo, ""),
+      consultarRepo(repo, "", 0),
       consultarRepo(repo, "/issues?state=open&sort=created&direction=asc", 3),
       consultarRepo(repo, "/milestones?state=open&sort=due_on&direction=asc"),
     ]);

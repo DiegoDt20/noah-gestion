@@ -36,11 +36,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ commits: commitsDesde(datos).slice(0, 50), hay_mas: false }, { headers });
     }
 
-    const { datos, hay_mas } = await consultarRepo(repo, "/issues?state=all&sort=updated&direction=desc", 3);
+    // Issues abiertos; en repositorios con muchos pull requests estos ocupan parte de cada página.
+    const { datos, hay_mas } = await consultarRepo(repo, "/issues?state=open&sort=updated&direction=desc", 3);
     const issues = issuesDesde(datos);
     const tareas = await query<{ id_tarea: number; titulo: string; estado: string; github_issue: number | null; responsable: string }>(
       `SELECT t.id_tarea, t.titulo, t.estado, t.github_issue, u.nombres||' '||u.apellidos responsable
          FROM tarea t JOIN usuario u ON u.id_usuario=t.id_responsable WHERE t.id_proyecto=$1 AND t.github_issue IS NOT NULL`, [p.id_proyecto]);
+    // Los issues vinculados que no salieron en la lista (cerrados o antiguos) se consultan uno a uno, hasta 50.
+    const vistos = new Set(issues.map(i => i.numero));
+    const faltan = tareas.map(t => t.github_issue!).filter(n => !vistos.has(n)).slice(0, 50);
+    for (let k = 0; k < faltan.length; k += 10) {
+      const lote = await Promise.all(faltan.slice(k, k + 10).map(n => consultarRepo(repo, `/issues/${n}`, 0).then(r => r.datos)
+        .catch(e => { if (e instanceof ErrorGithub && e.status === 404) return null; throw e; })));
+      issues.push(...issuesDesde(lote.filter(Boolean)));
+    }
     const gestiona = puedeGestionar(a.s, p) && p.estado !== "entregada";
     // Para crear tareas desde un issue: integrantes activos con su usuario de GitHub, para sugerir responsable.
     const miembros = gestiona ? await query<{ id_usuario: number; github_login: string | null }>(
