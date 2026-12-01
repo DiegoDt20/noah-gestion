@@ -9,10 +9,10 @@ export const maxDuration=60;
 const sinDatos='No se encontró información suficiente en los documentos del proyecto para responder.';
 type Fragmento={id_fragmento:number;id_documento:number;nombre:string;orden:number;texto:string};
 export async function POST(req:Request){
- const a=await requerir(['gerencia','jefe_area']);if('r'in a)return a.r;
+ const a=await requerir(['gerencia','administrador','jefe_area']);if('r'in a)return a.r;
  const b=await req.json().catch(()=>null);
  if(!b||!Number.isSafeInteger(b.proyecto)||b.proyecto<1||b.proyecto>2147483647||typeof b.pregunta!=='string'||!b.pregunta.trim()||b.pregunta.length>2000||Object.keys(b).some(x=>!['proyecto','pregunta'].includes(x)))return error('Indica un proyecto y escribe una pregunta de hasta 2000 caracteres');
- const permiso=`EXISTS(SELECT 1 FROM proyecto p JOIN usuario u ON u.id_usuario=$1 AND u.activo JOIN rol ro ON ro.id_rol=u.id_rol AND ro.nombre=$2 WHERE p.id_proyecto=$3 AND ($2='gerencia' OR ($2='jefe_area' AND p.id_jefe=$1)))`;
+ const permiso=`EXISTS(SELECT 1 FROM proyecto p JOIN usuario u ON u.id_usuario=$1 AND u.activo JOIN rol ro ON ro.id_rol=u.id_rol AND ro.nombre=$2 WHERE p.id_proyecto=$3 AND ($2 IN ('gerencia','administrador') OR ($2='jefe_area' AND p.id_jefe=$1)))`;
  const permisoInicial=await query(`SELECT 1 WHERE ${permiso}`,[a.s.id,a.s.rol,b.proyecto]);if(!permisoInicial.length)return error('Proyecto no disponible',404);
  const pregunta=b.pregunta.trim();
  // Búsqueda léxica: combina las palabras significativas con OR y ordena por relevancia.

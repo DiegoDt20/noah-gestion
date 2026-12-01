@@ -81,6 +81,7 @@ Al final de cada sprint se hace la revisión con el jefe de prácticas y la retr
 | Editar o cerrar un proyecto; reasignar tareas | ✅ | – | ✅ (sus proyectos) | – |
 | Cambiar el jefe de un proyecto | ✅ | – | – | – |
 | Exportar reportes (CSV) | – | ✅ | ✅ (sus proyectos) | – |
+| Indicadores del proyecto, asistente de IA, contraste y redacción del parte | ✅ | ✅ | ✅ (sus proyectos) | – |
 
 ---
 

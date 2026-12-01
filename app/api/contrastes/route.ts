@@ -11,10 +11,10 @@ const seguro = { "Cache-Control": "private, no-store" };
 // Compara ignorando diferencias de espacios y saltos de línea; el texto debe seguir siendo idéntico.
 const normal=(t:string)=>t.replace(/\s+/g,' ').trim();
 export async function POST(req: Request) {
- const a=await requerir(["gerencia","jefe_area"]); if("r" in a)return a.r;
+ const a=await requerir(["gerencia","administrador","jefe_area"]); if("r" in a)return a.r;
  const b=await req.json().catch(()=>null);
  if(!b || !Number.isSafeInteger(b.reporte) || b.reporte<1 || !Number.isSafeInteger(b.documento) || b.documento<1 || b.reporte>2147483647 || b.documento>2147483647 || Object.keys(b).some(k=>!['reporte','documento'].includes(k))) return error("Selecciona un reporte y un documento válidos");
- const filas=await query<{id_proyecto:number;reporte:string;nombre:string}>(`SELECT p.id_proyecto,r.contenido reporte,d.nombre FROM reporte_avance r JOIN tarea t ON t.id_tarea=r.id_tarea JOIN proyecto p ON p.id_proyecto=t.id_proyecto JOIN documento d ON d.id_documento=$4 AND d.id_proyecto=p.id_proyecto WHERE r.id_reporte=$3 AND ($2='gerencia' OR ($2='jefe_area' AND p.id_jefe=$1)) AND EXISTS(SELECT 1 FROM usuario u JOIN rol ro ON ro.id_rol=u.id_rol WHERE u.id_usuario=$1 AND u.activo AND ro.nombre=$2)`,[a.s.id,a.s.rol,b.reporte,b.documento]);
+ const filas=await query<{id_proyecto:number;reporte:string;nombre:string}>(`SELECT p.id_proyecto,r.contenido reporte,d.nombre FROM reporte_avance r JOIN tarea t ON t.id_tarea=r.id_tarea JOIN proyecto p ON p.id_proyecto=t.id_proyecto JOIN documento d ON d.id_documento=$4 AND d.id_proyecto=p.id_proyecto WHERE r.id_reporte=$3 AND ($2 IN ('gerencia','administrador') OR ($2='jefe_area' AND p.id_jefe=$1)) AND EXISTS(SELECT 1 FROM usuario u JOIN rol ro ON ro.id_rol=u.id_rol WHERE u.id_usuario=$1 AND u.activo AND ro.nombre=$2)`,[a.s.id,a.s.rol,b.reporte,b.documento]);
  if(!filas.length)return error("Reporte o documento no disponible",404);
  const frag=await query<{orden:number;texto:string}>("SELECT orden,texto FROM fragmento_documento WHERE id_documento=$1 ORDER BY orden LIMIT 101",[b.documento]);
  if(!frag.length)return error("El documento no contiene texto disponible",400);
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
  try {
   await c.query('BEGIN');
   await c.query("SET LOCAL lock_timeout='5s'");
-  const actuales=await c.query<{reporte:string;nombre:string}>(`SELECT r.contenido reporte,d.nombre FROM reporte_avance r JOIN tarea t ON t.id_tarea=r.id_tarea JOIN proyecto p ON p.id_proyecto=t.id_proyecto JOIN documento d ON d.id_documento=$4 AND d.id_proyecto=p.id_proyecto JOIN usuario u ON u.id_usuario=$1 AND u.activo JOIN rol ro ON ro.id_rol=u.id_rol AND ro.nombre=$2 WHERE r.id_reporte=$3 AND ($2='gerencia' OR ($2='jefe_area' AND p.id_jefe=$1)) FOR SHARE OF r,t,p,d,u`,[a.s.id,a.s.rol,b.reporte,b.documento]);
+  const actuales=await c.query<{reporte:string;nombre:string}>(`SELECT r.contenido reporte,d.nombre FROM reporte_avance r JOIN tarea t ON t.id_tarea=r.id_tarea JOIN proyecto p ON p.id_proyecto=t.id_proyecto JOIN documento d ON d.id_documento=$4 AND d.id_proyecto=p.id_proyecto JOIN usuario u ON u.id_usuario=$1 AND u.activo JOIN rol ro ON ro.id_rol=u.id_rol AND ro.nombre=$2 WHERE r.id_reporte=$3 AND ($2 IN ('gerencia','administrador') OR ($2='jefe_area' AND p.id_jefe=$1)) FOR SHARE OF r,t,p,d,u`,[a.s.id,a.s.rol,b.reporte,b.documento]);
   const actualesFrag=await c.query<{orden:number;texto:string}>('SELECT orden,texto FROM fragmento_documento WHERE id_documento=$1 ORDER BY orden FOR SHARE',[b.documento]);
   if(!actuales.rows.length || actuales.rows[0].reporte!==filas[0].reporte || actuales.rows[0].nombre!==filas[0].nombre || JSON.stringify(actualesFrag.rows)!==JSON.stringify(frag)){
    await c.query('ROLLBACK');

@@ -4,10 +4,10 @@ import type { Sesion } from "./auth";
 export interface IndicadoresProyecto { tareas: number; reportes: number; elegibles: number; entregadas_a_tiempo: number; entregas_sin_historial: number; alertas: number; pta: number | null; rat: number | null; tdr: number | null; avisos: number; anticipacion: number | null }
 /** Los indicadores se calculan por proyecto y solo dentro del alcance autorizado. */
 export async function indicadoresProyecto(s: Sesion, proyecto: number): Promise<IndicadoresProyecto | null> {
- if (s.rol !== "gerencia" && s.rol !== "jefe_area") return null;
+ if (!["gerencia", "administrador", "jefe_area"].includes(s.rol)) return null;
  const filas = await query<IndicadoresProyecto>(`WITH autorizado AS (
   SELECT p.id_proyecto FROM proyecto p WHERE p.id_proyecto=$3
-   AND ($2='gerencia' OR ($2='jefe_area' AND p.id_jefe=$1))
+   AND ($2 IN ('gerencia','administrador') OR ($2='jefe_area' AND p.id_jefe=$1))
    AND EXISTS(SELECT 1 FROM usuario u JOIN rol r ON r.id_rol=u.id_rol WHERE u.id_usuario=$1 AND u.activo AND r.nombre=$2)
  ), datos AS (
   SELECT t.id_tarea,t.estado,t.fecha_entrega, entrega.fecha_hora::date fecha_entregada,

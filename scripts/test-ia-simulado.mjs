@@ -46,6 +46,8 @@ try{
   const nuevo=await reporte(palabra);const c=await post('/api/contrastes',jefe,{reporte:nuevo,documento:doc});assert.equal(c.status,estado);assert.equal(JSON.stringify(c.body).includes('DETALLE_PRIVADO'),false);
  }
  const consultas=await db.query('SELECT respuesta FROM consulta_asistente WHERE id_proyecto=$1',[proyecto]);assert.equal(consultas.rowCount,1);assert.match(consultas.rows[0].respuesta,/Cronograma\.txt/);const obs=await db.query('SELECT id_reporte,id_documento FROM observacion_ia WHERE id_reporte=ANY($1::int[])',[[rep,malo,malformado,fallo]]);assert.equal(obs.rowCount,1);assert.equal(obs.rows[0].id_documento,doc);
+ // El administrador usa la IA con el mismo alcance que gerencia (todos los proyectos).
+ const admin=await login('admin');let ad=await post('/api/asistente',admin,{proyecto,pregunta:'entrega'});assert.equal(ad.status,200,JSON.stringify(ad.body));ad=await post('/api/contrastes',admin,{reporte:rep,documento:doc});assert.equal(ad.status,200,JSON.stringify(ad.body));assert.equal((await post('/api/parte-semanal',admin,{proyecto})).status,200);
  // Parte semanal: permisos, redacción que cita un reporte real y rechazo de un reporte inventado.
  assert.equal((await post('/api/parte-semanal',colaborador,{proyecto})).status,403);assert.equal((await post('/api/parte-semanal',jefe,{proyecto:privado})).status,404);assert.equal((await post('/api/parte-semanal',jefe,{proyecto:'1'})).status,400);
  let parte=await post('/api/parte-semanal',jefe,{proyecto});assert.equal(parte.status,200,JSON.stringify(parte.body));assert.match(parte.body.resumen,/avanza/);assert.equal(parte.body.puntos[0].fuentes.length,1);assert.match(parte.body.puntos[0].fuentes[0],/Prueba IA/);

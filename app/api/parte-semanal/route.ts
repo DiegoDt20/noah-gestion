@@ -9,9 +9,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Redacción del parte semanal de un proyecto con IA. Solo puede citar reportes de la semana del propio proyecto.
+// Redacción del parte semanal de un proyecto con IA (gerencia y administración: todos los proyectos; jefe: los suyos). Solo puede citar reportes de la semana del propio proyecto.
 export async function POST(req: Request) {
-  const a = await requerir(["gerencia", "jefe_area"]);
+  const a = await requerir(["gerencia", "administrador", "jefe_area"]);
   if ("r" in a) return a.r;
   const b = await req.json().catch(() => null);
   if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some(k => k !== "proyecto") || !Number.isSafeInteger(b.proyecto) || b.proyecto < 1 || b.proyecto > 2147483647)

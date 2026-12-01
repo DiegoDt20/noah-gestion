@@ -62,7 +62,7 @@ try {
   ok([303, 307, 308].includes((await pag(carlos)).status), 'Un colaborador no entra al parte');
   const post = async (ck, body) => (await fetch(base + '/api/parte-semanal', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: ck }, body: JSON.stringify(body) })).status;
   eq(await post(carlos, { proyecto: idp }), 403, 'Redacción: colaborador');
-  eq(await post(admin, { proyecto: idp }), 403, 'Redacción: el administrador no usa la IA (misma regla que el asistente)');
+  if (!process.env.ANTHROPIC_API_KEY) eq(await post(admin, { proyecto: idp }), 503, 'Redacción: el administrador también puede pedirla (sin clave: pendiente de activación)');
   eq(await post(jefe, { proyecto: idp, extra: 1 }), 400, 'Redacción: campos no válidos');
   eq(await post(jefe, { proyecto: 2147483647 }), 404, 'Redacción: proyecto inexistente');
   if (!process.env.ANTHROPIC_API_KEY) eq(await post(jefe, { proyecto: idp }), 503, 'Redacción sin clave de IA: pendiente de activación');

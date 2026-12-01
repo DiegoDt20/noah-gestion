@@ -50,7 +50,7 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
   const miembrosActivos = await query<{ id_usuario: number; nombre: string }>(
     `SELECT m.id_usuario, u.nombres||' '||u.apellidos nombre FROM proyecto_miembro m JOIN usuario u ON u.id_usuario=m.id_usuario
       WHERE m.id_proyecto=$1 AND u.activo ORDER BY nombre`, [id]);
-  const accesoIA = s.rol === "gerencia" || (s.rol === "jefe_area" && p.id_jefe === s.id);
+  const accesoIA = s.rol === "gerencia" || s.rol === "administrador" || (s.rol === "jefe_area" && p.id_jefe === s.id);
   const [reportesIA, documentosIA, observacionesIA, consultasIA] = accesoIA ? await Promise.all([
     query<{id:number;nombre:string}>(`SELECT r.id_reporte id, t.titulo || ' · ' || r.fecha_reporte::text || ' · ' || r.momento nombre FROM reporte_avance r JOIN tarea t ON t.id_tarea=r.id_tarea WHERE t.id_proyecto=$1 ORDER BY r.fecha_hora DESC LIMIT 100`,[id]),
     query<{id:number;nombre:string}>(`SELECT d.id_documento id,d.nombre FROM documento d WHERE d.id_proyecto=$1 AND EXISTS(SELECT 1 FROM fragmento_documento f WHERE f.id_documento=d.id_documento) ORDER BY d.fecha_subida DESC LIMIT 100`,[id]),

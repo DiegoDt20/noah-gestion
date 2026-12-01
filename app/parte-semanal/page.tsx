@@ -16,7 +16,7 @@ export default async function ParteSemanal() {
   const s = await exigirSesion(["gerencia", "administrador", "jefe_area"]);
   const parte = await parteSemanal(s);
   const ia = estadoClaude().configurada;
-  const puedeIA = s.rol === "gerencia" || s.rol === "jefe_area";
+  const puedeIA = ["gerencia", "administrador", "jefe_area"].includes(s.rol);
   const ps = parte.proyectos;
   const total = {
     entregadas: ps.reduce((n, p) => n + p.entregadas_semana.length, 0),

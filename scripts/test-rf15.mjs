@@ -16,7 +16,7 @@ try {
  await db.query("INSERT INTO reporte_avance(id_tarea,id_usuario,momento,contenido,porcentaje_avance) VALUES($1,$2,'inicio_dia','avance prueba',50)",[t.id_tarea,id('carlos')]);
  await db.query("INSERT INTO alerta(id_tarea,tipo,mensaje,referencia,generada_en) VALUES($1,'tarea_vencida','prueba',$2,CURRENT_DATE-1)",[t.id_tarea,id('carlos')+':'+t.fecha_entrega]);
  html=(await page('gerencia')).html;assert.match(html,/100\s*%/);assert.match(html,/1 reportes/);assert.match(html,/2 días/);
- assert.match((await page('jefe')).html,/Indicadores del proyecto/);assert.doesNotMatch((await page('admin')).html,/Indicadores del proyecto/);assert.equal((await page('carlos')).status,404);
+ assert.match((await page('jefe')).html,/Indicadores del proyecto/);assert.match((await page('admin')).html,/Indicadores del proyecto/);assert.doesNotMatch((await page('carlos')).html,/Indicadores del proyecto/);assert.equal((await page('carlos')).status,404);
  await db.query("UPDATE tarea SET estado='en_curso' WHERE id_tarea=$1",[t.id_tarea]);html=(await page('gerencia')).html;assert.match(html,/0 de 1 tareas vencidas o entregadas/);
  console.log('RF-15: sin datos, historial, fórmulas, reapertura y permisos verificados.');
 } finally {if(proyecto)await db.query('DELETE FROM proyecto WHERE id_proyecto=$1',[proyecto]);await db.end();}
