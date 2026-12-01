@@ -4,7 +4,7 @@ import { useState } from "react";
 type Redaccion = { resumen: string; puntos: { texto: string; fuentes: string[] }[] };
 
 /** Redacción del parte con IA: opcional, verificada en el servidor contra los reportes de la semana. */
-export default function RedaccionParte({ proyecto, disponible, puedePedir }: { proyecto: number; disponible: boolean; puedePedir: boolean }) {
+export default function RedaccionParte({ proyecto, disponible, puedePedir, motivo = "Disponible cuando se active Claude (ANTHROPIC_API_KEY)." }: { proyecto: number; disponible: boolean; puedePedir: boolean; motivo?: string }) {
   const [r, setR] = useState<Redaccion | null>(null);
   const [estado, setEstado] = useState<{ cargando?: boolean; error?: string }>({});
   if (!puedePedir) return null;
@@ -21,7 +21,7 @@ export default function RedaccionParte({ proyecto, disponible, puedePedir }: { p
     <div>
       {!r && <div className="flex flex-wrap items-center gap-3 print:hidden">
         <button type="button" className="btn-suave" onClick={redactar} disabled={!disponible || estado.cargando}>{estado.cargando ? "Redactando…" : "Redactar con IA"}</button>
-        <span className="text-xs text-suave">{disponible ? "Claude redacta un resumen citando los reportes de la semana." : "Disponible cuando se active Claude (ANTHROPIC_API_KEY)."}</span>
+        <span className="text-xs text-suave">{disponible ? "Claude redacta un resumen citando los reportes de la semana." : motivo}</span>
       </div>}
       {estado.error && <p role="alert" className="mt-2 text-sm text-red-700">{estado.error}</p>}
       {r && <div className="rounded-md border border-linea bg-slate-50 p-4">

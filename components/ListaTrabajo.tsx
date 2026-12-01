@@ -5,7 +5,7 @@ import Icono from "./Icono";
 import EstadoSelect from "./EstadoSelect";
 import { EditarTarea } from "./GestionProyecto";
 export type Trabajo={id_tarea:number;titulo:string;descripcion:string|null;proyecto?:string;id_proyecto:number;responsable?:string;rol_asignado:string;fecha_entrega:string;estado:string;editable:boolean;verReportes:boolean;id_responsable?:number;github_issue?:number|null;semaforo?:{color:string;motivo:string}|null};
-const SEM:Record<string,[string,string,string]>={verde:["A tiempo","bg-emerald-50 text-emerald-800","#10b981"],ambar:["En riesgo","bg-amber-50 text-amber-900","#f59e0b"],rojo:["Atrasará","bg-rose-50 text-rose-800","#e11d48"],gris:["Sin datos","bg-slate-100 text-slate-600","#94a3b8"]};
+const SEM:Record<string,[string,string,string]>={verde:["A tiempo","semaforo-verde","var(--estado-bien)"],ambar:["En riesgo","semaforo-ambar","var(--estado-aviso)"],rojo:["Atrasará","semaforo-rojo","var(--estado-critico)"],gris:["Sin datos","semaforo-gris","var(--tenue)"]};
 /** Semáforo predictivo: color y explicación del cálculo (oculto para tareas entregadas). */
 function ChipSemaforo({s}:{s?:{color:string;motivo:string}|null}){if(!s||!SEM[s.color])return null;const [txt,cls,punto]=SEM[s.color];const etiqueta=s.color==="rojo"&&s.motivo.startsWith("Venció")?"Vencida":txt;return <span className={`chip gap-1.5 whitespace-nowrap ${cls}`} title={s.motivo}><span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{background:punto}}/>{etiqueta}<span className="sr-only">. {s.motivo}</span></span>;}
 export type Gestion={miembros:{id_usuario:number;nombre:string}[];inicio:string;fin:string;github?:string|null};

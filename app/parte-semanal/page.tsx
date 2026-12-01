@@ -3,54 +3,92 @@ import { exigirSesion } from "@/lib/auth";
 import { estadoClaude } from "@/lib/claude.mjs";
 import { parteSemanal } from "@/lib/parte-semanal";
 import Cabecera from "@/components/Cabecera";
-import Ayuda from "@/components/Ayuda";
+import Icono from "@/components/Icono";
 import RedaccionParte from "@/components/RedaccionParte";
 import Imprimir from "@/components/Imprimir";
+import { AnillosActividad, Segmentos } from "@/components/Graficos";
 
 export const dynamic = "force-dynamic";
 const f = (s: string) => s.split("-").reverse().join("/");
-const COLOR: Record<string, string> = { rojo: "bg-rose-50 text-rose-800", ambar: "bg-amber-50 text-amber-900" };
+const pct = (n: number, t: number) => (t ? Math.round((n / t) * 100) : 100);
 
 export default async function ParteSemanal() {
   const s = await exigirSesion(["gerencia", "administrador", "jefe_area"]);
   const parte = await parteSemanal(s);
   const ia = estadoClaude().configurada;
   const puedeIA = s.rol === "gerencia" || s.rol === "jefe_area";
+  const ps = parte.proyectos;
+  const total = {
+    entregadas: ps.reduce((n, p) => n + p.entregadas_semana.length, 0),
+    reportes: ps.reduce((n, p) => n + p.reportes_semana, 0),
+    riesgo: ps.reduce((n, p) => n + p.semaforo.rojo + p.semaforo.ambar, 0),
+    alertas: ps.reduce((n, p) => n + p.alertas.abiertas, 0),
+  };
   return (
-    <div className="space-y-5">
-      <Cabecera titulo="Parte semanal" subtitulo={`Semana del ${f(parte.desde)} al ${f(parte.hasta)} · ${parte.proyectos.length} ${parte.proyectos.length === 1 ? "proyecto" : "proyectos"}`}><Imprimir /></Cabecera>
-      {!parte.proyectos.length && <div className="empty-state"><h3 className="font-semibold">No hay proyectos activos esta semana</h3><p className="mt-2 text-sm text-suave">Los proyectos cerrados antes de esta semana no aparecen en el parte.</p></div>}
-      {parte.proyectos.map(p => (
-        <section key={p.id_proyecto} className="panel parte-proyecto" aria-labelledby={`parte-${p.id_proyecto}`}>
-          <div className="panel-cab flex-wrap gap-3">
-            <div className="min-w-0">
-              <h2 id={`parte-${p.id_proyecto}`} className="panel-tit"><Link className="enlace" href={`/proyectos/${p.id_proyecto}`}>{p.nombre}</Link></h2>
-              <p className="chart-description">{p.estado === "entregada" ? "Cerrado esta semana" : p.dias_restantes < 0 ? `Plazo vencido hace ${-p.dias_restantes} días` : `Entrega el ${f(p.fecha_entrega)} · faltan ${p.dias_restantes} días`}</p>
-            </div>
-            <div className="w-40"><div className="barra"><span style={{ width: `${p.avance}%` }} /></div><p className="mt-1 text-right text-xs text-suave">{p.entregadas}/{p.total} tareas · {p.avance} %</p></div>
-          </div>
-          <div className="panel-cuerpo space-y-5">
-            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <div><dt className="text-xs text-suave">Entregadas en la semana</dt><dd className="text-xl font-semibold">{p.entregadas_semana.length}</dd></div>
-              <div><dt className="text-xs text-suave">Reportes en la semana</dt><dd className="text-xl font-semibold">{p.reportes_semana}</dd></div>
-              <div><dt className="text-xs text-suave">Alertas nuevas / abiertas</dt><dd className="text-xl font-semibold">{p.alertas.nuevas} / {p.alertas.abiertas}</dd></div>
-              <div><dt className="flex items-center gap-1 text-xs text-suave">Semáforo<Ayuda>Tareas abiertas según el semáforo predictivo: atrasará, en riesgo, a tiempo y sin datos.</Ayuda></dt>
-                <dd className="mt-1 flex flex-wrap gap-1 text-xs"><span className="chip bg-rose-50 text-rose-800">{p.semaforo.rojo} rojo</span><span className="chip bg-amber-50 text-amber-900">{p.semaforo.ambar} ámbar</span><span className="chip bg-emerald-50 text-emerald-800">{p.semaforo.verde} verde</span>{p.semaforo.gris > 0 && <span className="chip bg-slate-100 text-slate-600">{p.semaforo.gris} sin datos</span>}</dd></div>
-            </dl>
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div><h3 className="text-sm font-semibold">Logros</h3>
-                {p.entregadas_semana.length ? <ul className="mt-2 space-y-1 text-sm">{p.entregadas_semana.map((e, i) => <li key={i}>✓ {e.titulo} <span className="text-xs text-suave">· {e.responsable} · {f(e.fecha)}{e.a_tiempo ? "" : " · fuera de plazo"}</span></li>)}</ul> : <p className="mt-2 text-sm text-suave">Sin entregas esta semana.</p>}</div>
-              <div><h3 className="text-sm font-semibold">Riesgos</h3>
-                {p.riesgos.length ? <ul className="mt-2 space-y-2 text-sm">{p.riesgos.slice(0, 6).map(r => <li key={r.id_tarea}><span className={`chip mr-1 ${COLOR[r.color]}`}>{r.color === "rojo" ? "Atrasará" : "En riesgo"}</span>{r.titulo} <span className="text-xs text-suave">· {r.responsable}</span><span className="block text-xs text-suave">{r.motivo}</span></li>)}</ul> : <p className="mt-2 text-sm text-suave">Ninguna tarea en riesgo.</p>}</div>
-              <div><h3 className="text-sm font-semibold">Próximas entregas (7 días)</h3>
-                {p.proximas.length ? <ul className="mt-2 space-y-1 text-sm">{p.proximas.map((x, i) => <li key={i}>{f(x.fecha_entrega)} · {x.titulo} <span className="text-xs text-suave">· {x.responsable}</span></li>)}</ul> : <p className="mt-2 text-sm text-suave">Sin entregas en los próximos 7 días.</p>}</div>
-              <div><h3 className="text-sm font-semibold">Sin reportes esta semana</h3>
-                {p.sin_reportes.length ? <ul className="mt-2 space-y-1 text-sm">{p.sin_reportes.map((x, i) => <li key={i}>{x.titulo} <span className="text-xs text-suave">· {x.responsable}</span></li>)}</ul> : <p className="mt-2 text-sm text-suave">Todas las tareas abiertas tienen reportes.</p>}</div>
-            </div>
-            <RedaccionParte proyecto={p.id_proyecto} disponible={ia && p.ultimos_reportes.length > 0} puedePedir={puedeIA} />
-          </div>
+    <div>
+      <Cabecera titulo="Parte semanal" subtitulo={`Del ${f(parte.desde)} al ${f(parte.hasta)}`}><Imprimir /></Cabecera>
+      {!ps.length ? <div className="panel empty-state"><h2 className="font-semibold">No hay proyectos activos esta semana</h2><p className="mt-2 text-sm text-suave">Los proyectos cerrados antes de esta semana no aparecen en el parte.</p></div> : <>
+        <section className="parte-resumen" aria-label="Resumen de la semana">
+          <div className="parte-kpi kpi-marca"><span><Icono nombre="proyectos" /></span><div><strong>{ps.length}</strong><small>{ps.length === 1 ? "Proyecto en el parte" : "Proyectos en el parte"}</small></div></div>
+          <div className="parte-kpi kpi-exito"><span><Icono nombre="check" /></span><div><strong>{total.entregadas}</strong><small>Tareas entregadas</small></div></div>
+          <div className="parte-kpi kpi-marca"><span><Icono nombre="reportes" /></span><div><strong>{total.reportes}</strong><small>Reportes de avance</small></div></div>
+          <div className={`parte-kpi ${total.riesgo ? "kpi-critico" : "kpi-exito"}`}><span><Icono nombre="alerta" /></span><div><strong>{total.riesgo}</strong><small>Tareas en riesgo</small></div></div>
         </section>
-      ))}
+
+        <div className="space-y-5">
+          {ps.map(p => {
+            const abiertas = p.semaforo.verde + p.semaforo.ambar + p.semaforo.rojo + p.semaforo.gris;
+            const conReporte = Math.max(0, abiertas - p.sin_reportes.length);
+            const estado = p.estado === "entregada" ? { t: "Cerrado esta semana", c: "semaforo-verde" }
+              : p.dias_restantes < 0 ? { t: `Plazo vencido hace ${-p.dias_restantes} días`, c: "semaforo-rojo" }
+              : { t: `Faltan ${p.dias_restantes} días`, c: p.dias_restantes <= 7 ? "semaforo-ambar" : "semaforo-gris" };
+            return (
+              <section key={p.id_proyecto} className="panel parte-proyecto" aria-labelledby={`parte-${p.id_proyecto}`}>
+                <div className="parte-cab">
+                  <div className="min-w-0">
+                    <h2 id={`parte-${p.id_proyecto}`}><Link href={`/proyectos/${p.id_proyecto}`}>{p.nombre}</Link></h2>
+                    <p>Entrega el {f(p.fecha_entrega)} · {p.entregadas} de {p.total} tareas entregadas</p>
+                  </div>
+                  <span className={`chip parte-estado ${estado.c}`}>{estado.t}</span>
+                </div>
+                <div className="px-6 pb-5">
+                  <AnillosActividad titulo={p.nombre} tam={132} anillos={[
+                    { id: "avance", nombre: "Avance", valor: p.avance, detalle: `${p.entregadas} de ${p.total} tareas entregadas`, color: "var(--serie-entregada)" },
+                    { id: "reportes", nombre: "Con reportes esta semana", valor: pct(conReporte, abiertas), detalle: `${conReporte} de ${abiertas} tareas abiertas`, color: "var(--serie-curso)" },
+                    { id: "tiempo", nombre: "A tiempo", valor: abiertas ? Math.round((p.semaforo.verde / abiertas) * 100) : 100, detalle: [p.semaforo.rojo + p.semaforo.ambar ? `${p.semaforo.rojo + p.semaforo.ambar} en riesgo` : "", p.semaforo.gris ? `${p.semaforo.gris} sin datos` : ""].filter(Boolean).join(" · ") || "Todas a tiempo", color: "var(--serie-pendiente)" },
+                  ]} />
+                </div>
+                <div className="parte-kpis">
+                  <div className="parte-kpi kpi-exito"><span><Icono nombre="check" /></span><div><strong>{p.entregadas_semana.length}</strong><small>Entregadas</small></div></div>
+                  <div className="parte-kpi kpi-marca"><span><Icono nombre="reportes" /></span><div><strong>{p.reportes_semana}</strong><small>Reportes</small></div></div>
+                  <div className={`parte-kpi ${p.alertas.abiertas ? "kpi-critico" : "kpi-exito"}`}><span><Icono nombre="alerta" /></span><div><strong>{p.alertas.abiertas}</strong><small>{p.alertas.nuevas ? `Alertas abiertas · ${p.alertas.nuevas} nuevas` : "Alertas abiertas"}</small></div></div>
+                  <div className="parte-kpi kpi-aviso"><span><Icono nombre="calendario" /></span><div><strong>{p.proximas.length}</strong><small>Entregas en 7 días</small></div></div>
+                </div>
+                {abiertas > 0 && <div className="parte-semaforo">
+                  <h3>Semáforo de las {abiertas} tareas abiertas</h3>
+                  <Segmentos etiqueta="Semáforo" datos={[
+                    { id: "rojo", nombre: "Atrasará", valor: p.semaforo.rojo, color: "var(--estado-critico)" },
+                    { id: "ambar", nombre: "En riesgo", valor: p.semaforo.ambar, color: "var(--estado-aviso)" },
+                    { id: "verde", nombre: "A tiempo", valor: p.semaforo.verde, color: "var(--estado-bien)" },
+                    { id: "gris", nombre: "Sin datos", valor: p.semaforo.gris, color: "var(--tenue)" },
+                  ]} />
+                </div>}
+                <div className="parte-bloques">
+                  <div className="parte-bloque"><h3>Logros de la semana</h3>
+                    {p.entregadas_semana.length ? <ul>{p.entregadas_semana.map((e, i) => <li key={i}><i style={{ background: "var(--serie-entregada)" }} /><div>{e.titulo}<small>{e.responsable} · {f(e.fecha)}{e.a_tiempo ? "" : " · fuera de plazo"}</small></div></li>)}</ul> : <p className="vacio">Sin entregas esta semana.</p>}</div>
+                  <div className="parte-bloque"><h3>Riesgos</h3>
+                    {p.riesgos.length ? <ul>{p.riesgos.slice(0, 5).map(r => <li key={r.id_tarea}><i style={{ background: r.color === "rojo" ? "var(--estado-critico)" : "var(--estado-aviso)" }} /><div><span className={`chip mr-1.5 ${r.color === "rojo" ? "semaforo-rojo" : "semaforo-ambar"}`}>{r.color === "rojo" ? "Atrasará" : "En riesgo"}</span>{r.titulo}<small>{r.responsable} · {r.motivo}</small></div></li>)}</ul> : <p className="vacio">Ninguna tarea en riesgo.</p>}</div>
+                  <div className="parte-bloque"><h3>Próximas entregas</h3>
+                    {p.proximas.length ? <ul>{p.proximas.map((x, i) => <li key={i}><i style={{ background: "var(--serie-curso)" }} /><div>{x.titulo}<small>{x.responsable} · {f(x.fecha_entrega)}</small></div></li>)}</ul> : <p className="vacio">Sin entregas en los próximos 7 días.</p>}</div>
+                  <div className="parte-bloque"><h3>Sin reportes esta semana</h3>
+                    {p.sin_reportes.length ? <ul>{p.sin_reportes.map((x, i) => <li key={i}><i style={{ background: "var(--tenue)" }} /><div>{x.titulo}<small>{x.responsable}</small></div></li>)}</ul> : <p className="vacio">Todas las tareas abiertas tienen reportes.</p>}</div>
+                </div>
+                <div className="parte-ia"><RedaccionParte proyecto={p.id_proyecto} disponible={ia && p.ultimos_reportes.length > 0} puedePedir={puedeIA} motivo={!ia ? "Disponible cuando se active Claude (ANTHROPIC_API_KEY)." : "No hay reportes esta semana para redactar el resumen."} /></div>
+              </section>
+            );
+          })}
+        </div>
+      </>}
     </div>
   );
 }

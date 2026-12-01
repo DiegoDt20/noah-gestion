@@ -4,11 +4,44 @@ import { useState } from "react";
 export type Dato = { id: string; nombre: string; valor: number; color: string; corto?: string };
 const pct = (v: number, t: number) => (t ? Math.round((v / t) * 100) : 0);
 
-export function Anillo({ valor, tam = 64, grosor = 7, color = "#0f9f85", pista = "#e3f3ef", children }: { valor: number; tam?: number; grosor?: number; color?: string; pista?: string; children?: React.ReactNode }) {
+export function Anillo({ valor, tam = 64, grosor = 7, color = "var(--serie-entregada)", pista = "var(--superficie-3)", children }: { valor: number; tam?: number; grosor?: number; color?: string; pista?: string; children?: React.ReactNode }) {
   const r = 50 - grosor / 2;
   return <div className="anillo" style={{ width: tam, height: tam }} role="img" aria-label={`${valor}% completado`}>
     <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r={r} fill="none" stroke={pista} strokeWidth={grosor} />{valor > 0 && <circle className="anillo-valor" cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth={grosor} strokeLinecap="round" pathLength="100" strokeDasharray={`${valor} 100`} transform="rotate(-90 50 50)" />}</svg>
     <div aria-hidden="true">{children ?? <strong>{valor}%</strong>}</div>
+  </div>;
+}
+
+/** Anillos de actividad concéntricos (estilo iOS): cada anillo es un porcentaje con su nombre y detalle en la leyenda. */
+export type AnilloActividad = { id: string; nombre: string; valor: number; detalle: string; color: string; href?: string };
+export function AnillosActividad({ anillos, tam = 188, titulo }: { anillos: AnilloActividad[]; tam?: number; titulo: string }) {
+  const grosor = 11, hueco = 3.2;
+  return <div className="anillos">
+    <svg viewBox="0 0 100 100" width={tam} height={tam} role="img" aria-label={`${titulo}: ${anillos.map(a => `${a.nombre} ${a.valor}%`).join(", ")}`}>
+      {anillos.map((a, i) => {
+        const r = 50 - grosor / 2 - i * (grosor + hueco), v = Math.max(0, Math.min(100, a.valor));
+        return <g key={a.id}>
+          <circle cx="50" cy="50" r={r} fill="none" strokeWidth={grosor} style={{ stroke: `color-mix(in srgb, ${a.color} 22%, transparent)` }} />
+          {v > 0 && <circle className="anillo-valor" cx="50" cy="50" r={r} fill="none" stroke={a.color} strokeWidth={grosor} strokeLinecap="round" pathLength="100" strokeDasharray={`${v} 100`} transform="rotate(-90 50 50)" />}
+        </g>;
+      })}
+    </svg>
+    <ul className="anillos-leyenda">{anillos.map(a => {
+      const dentro = <><i style={{ background: a.color }} /><span><b>{a.nombre}</b><small>{a.detalle}</small></span><strong>{a.valor}%</strong></>;
+      return <li key={a.id}>{a.href ? <a href={a.href}>{dentro}</a> : <div>{dentro}</div>}</li>;
+    })}</ul>
+  </div>;
+}
+
+/** Barra segmentada (100 %) con leyenda y cifras: para repartos pequeños, como el semáforo de un proyecto. */
+export function Segmentos({ datos, etiqueta }: { datos: Dato[]; etiqueta: string }) {
+  const total = datos.reduce((n, d) => n + d.valor, 0);
+  if (!total) return <p className="sin-datos">Sin tareas abiertas</p>;
+  return <div className="segmentos">
+    <div className="segmentos-barra" role="img" aria-label={`${etiqueta}: ${datos.map(d => `${d.nombre} ${d.valor}`).join(", ")}`}>
+      {datos.filter(d => d.valor > 0).map(d => <i key={d.id} data-tip={`${d.nombre}: ${d.valor}`} tabIndex={0} style={{ flexGrow: d.valor, background: d.color }} />)}
+    </div>
+    <ul className="leyenda-linea">{datos.map(d => <li key={d.id}><i style={{ background: d.color }} />{d.nombre}<b>{d.valor}</b></li>)}</ul>
   </div>;
 }
 
@@ -20,7 +53,7 @@ export function Dona({ datos, etiqueta, activo, alElegir }: { datos: Dato[]; eti
   return <div className="dona">
     <div className="dona-figura">
       <svg viewBox="0 0 100 100" role="img" aria-label={datos.map(d => `${d.nombre}: ${d.valor}`).join(", ")}>
-        <circle cx="50" cy="50" r="41" fill="none" stroke="#f0f0f6" strokeWidth="13" />
+        <circle cx="50" cy="50" r="41" fill="none" stroke="var(--superficie-3)" strokeWidth="13" />
         {datos.map(d => {
           const parte = total ? (d.valor / total) * 100 : 0, ini = inicio; inicio += parte;
           const ang = (v: number) => ((v / 100) * 2 - 0.5) * Math.PI;
@@ -82,11 +115,11 @@ export function Area({ puntos, unidad = "reportes", maximo, alElegir, elegido }:
   };
   return <div className="area">
     <svg viewBox={`0 0 ${W} ${H}`} role={alElegir ? "group" : "img"} aria-label={puntos.filter(p => p.n > 0).map(p => `${diaCorto(p.dia)}: ${p.n}`).join(", ") || `Sin ${unidad}`} onPointerMove={mover} onPointerLeave={() => setHover(null)}>
-      {[0, techo / 2, techo].map(v => <g key={v}><line x1={izq} x2={W - der} y1={y(v)} y2={y(v)} stroke="#ececf3" /><text x={izq - 8} y={y(v) + 4} textAnchor="end">{v}</text></g>)}
+      {[0, techo / 2, techo].map(v => <g key={v}><line x1={izq} x2={W - der} y1={y(v)} y2={y(v)} stroke="var(--linea)" /><text x={izq - 8} y={y(v) + 4} textAnchor="end">{v}</text></g>)}
       {[...new Set([0, Math.floor((puntos.length - 1) / 2), puntos.length - 1])].map(k => <text key={k} x={x(k)} y={H - 8} textAnchor={puntos.length === 1 ? "middle" : k === 0 ? "start" : k === puntos.length - 1 ? "end" : "middle"}>{diaCorto(puntos[k].dia)}</text>)}
-      {puntos.length > 1 && <><path d={`${linea}L${x(puntos.length - 1)},${abajo}L${x(0)},${abajo}Z`} fill="#6250d6" opacity=".1" /><path d={linea} fill="none" stroke="#6250d6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></>}
-      {i !== null && puntos[i] && <line x1={x(i)} x2={x(i)} y1={arriba} y2={abajo} stroke="#c9c6e4" />}
-      {puntos.map((p, k) => (alElegir || k === i || (p.n > 0 && puntos.length <= 31)) && <circle key={k} cx={x(k)} cy={y(p.n)} r={k === i ? 6 : 4} fill="#6250d6" stroke="white" strokeWidth="2" {...(alElegir ? { tabIndex: 0, role: "button", "aria-label": `${diaCorto(p.dia)}: ${p.n} ${unidad}`, "aria-pressed": k === elegido, style: { cursor: "pointer" }, onClick: () => alElegir(k), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alElegir(k); } } } : {})} />)}
+      {puntos.length > 1 && <><path d={`${linea}L${x(puntos.length - 1)},${abajo}L${x(0)},${abajo}Z`} fill="var(--serie-1)" opacity=".14" /><path d={linea} fill="none" stroke="var(--serie-1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></>}
+      {i !== null && puntos[i] && <line x1={x(i)} x2={x(i)} y1={arriba} y2={abajo} stroke="var(--linea)" />}
+      {puntos.map((p, k) => (alElegir || k === i || (p.n > 0 && puntos.length <= 31)) && <circle key={k} cx={x(k)} cy={y(p.n)} r={k === i ? 6 : 4} fill="var(--serie-1)" stroke="var(--superficie-solida)" strokeWidth="2" {...(alElegir ? { tabIndex: 0, role: "button", "aria-label": `${diaCorto(p.dia)}: ${p.n} ${unidad}`, "aria-pressed": k === elegido, style: { cursor: "pointer" }, onClick: () => alElegir(k), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alElegir(k); } } } : {})} />)}
     </svg>
     {hover !== null && puntos[hover] && <div className="area-tip" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(puntos[hover].n) / H) * 100}%` }}><strong>{puntos[hover].n} {unidad}</strong><span>{puntos[hover].detalle ?? diaCorto(puntos[hover].dia)}</span></div>}
   </div>;
@@ -101,6 +134,6 @@ export function Cronograma({ filas, hoy }: { filas: { id: number; nombre: string
   return <div className="cronograma">
     <ul>{filas.map(f => <li key={f.id}><Link href={`/proyectos/${f.id}`}>{f.nombre}</Link><div className="crono-pista"><i className="crono-hoy" style={{ left: `${pos(hoy)}%` }} /><span className={`crono-barra ${f.vencido ? "vencido" : ""}`} tabIndex={0} data-tip={`${diaCorto(f.inicio)} a ${diaCorto(f.fin)} · ${f.avance}% entregado${f.vencido ? " · Fuera de plazo" : ""}`} style={{ left: `${pos(f.inicio)}%`, width: `${Math.max(1.5, pos(f.fin) - pos(f.inicio))}%` }}><i style={{ width: `${f.avance}%` }} /></span></div><strong>{f.avance}%</strong></li>)}</ul>
     <div className="crono-eje"><span /><div><span style={{ left: `${pos(hoy)}%` }} className={pos(hoy) > 90 ? "fin" : pos(hoy) < 10 ? "ini" : ""}>Hoy {diaCorto(hoy)}</span></div><span /></div>
-    <div className="leyenda-linea"><span><i style={{ background: "#0f9f85" }} />Entregado</span><span><i style={{ background: "#d9d5f5" }} />Por entregar</span><span><i style={{ background: "#f3cfcf" }} />Fuera de plazo</span></div>
+    <div className="leyenda-linea"><span><i style={{ background: "var(--serie-entregada)" }} />Entregado</span><span><i style={{ background: "var(--superficie-3)" }} />Por entregar</span><span><i style={{ background: "var(--critico-suave)" }} />Fuera de plazo</span></div>
   </div>;
 }

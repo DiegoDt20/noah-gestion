@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AvisoAlertas } from "./AlertasControl";
 import { ContadorRecordatorios } from "./RecordatoriosContext";
 import { RegistroApp } from "./Notificaciones";
+import SelectorTema from "./SelectorTema";
 import type { Sesion } from "@/lib/auth";
 import Icono, { type NombreIcono } from "./Icono";
 
@@ -44,9 +45,9 @@ export default function Navbar({ s }: { s: Sesion }) {
     <a className="saltar" href="#contenido">Ir al contenido</a>
     <aside className="app-nav">
       <RegistroApp />
-      <div className="nav-marca"><Link href="/" className="flex min-w-0 items-center gap-3" aria-label="NOAH TECH, inicio"><span className="marca-simbolo">N<span className="opacity-60">.</span></span><span><strong className="brand-wordmark">noah<span className="text-marca">.</span></strong><span className="brand-subtitle">TECH SOLUTIONS</span></span></Link><button onClick={salir} disabled={saliendo} className="nav-salir nav-salir-mobile" aria-label="Cerrar sesión"><Icono nombre="salir" /></button></div>
+      <div className="nav-marca"><Link href="/" className="flex min-w-0 items-center gap-3" aria-label="NOAH TECH, inicio"><span className="marca-simbolo">N<span className="opacity-60">.</span></span><span><strong className="brand-wordmark">noah<span className="text-marca">.</span></strong><span className="brand-subtitle">TECH SOLUTIONS</span></span></Link><SelectorTema className="nav-salir-mobile" /><button onClick={salir} disabled={saliendo} className="nav-salir nav-salir-mobile" aria-label="Cerrar sesión"><Icono nombre="salir" /></button></div>
       <div className="nav-groups">{grupos.map(g => <div className="nav-group" key={g.titulo}><p className="nav-group-title">{g.titulo}</p><nav aria-label={g.titulo} className="nav-enlaces">{g.enlaces.map(e => <Link key={e.href} href={e.href} aria-current={activo(e.href) ? "page" : undefined} className={`nav-enlace ${activo(e.href) ? "seleccionado" : ""}`}><Icono nombre={e.i} /><span>{e.t}</span>{e.href === "/recordatorios" && <ContadorRecordatorios />}{e.href === "/alertas" && <AvisoAlertas />}</Link>)}</nav></div>)}</div>
-      <div className="nav-perfil"><span className="avatar">{iniciales}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{s.nombre}</p><p className="text-xs text-suave">{ROL[s.rol]}</p></div><button onClick={salir} disabled={saliendo} className="nav-salir" title="Cerrar sesión" aria-label={saliendo ? "Cerrando sesión…" : "Cerrar sesión"}><Icono nombre="salir" /></button></div>
+      <div className="nav-perfil"><span className="avatar">{iniciales}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{s.nombre}</p><p className="text-xs text-suave">{ROL[s.rol]}</p></div><SelectorTema /><button onClick={salir} disabled={saliendo} className="nav-salir" title="Cerrar sesión" aria-label={saliendo ? "Cerrando sesión…" : "Cerrar sesión"}><Icono nombre="salir" /></button></div>
       {error && <p role="alert" className="px-4 pb-4 text-xs text-red-700">{error}</p>}
     </aside>
   </>;

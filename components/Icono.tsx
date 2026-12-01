@@ -1,4 +1,4 @@
-export type NombreIcono = "inicio" | "proyectos" | "tareas" | "usuarios" | "flecha" | "buscar" | "salir" | "calendario" | "reloj" | "check" | "actualizar" | "descargar" | "campana" | "reportes" | "alerta" | "documento" | "mas" | "cerrar" | "ayuda" | "editar" | "ia";
+export type NombreIcono = "inicio" | "proyectos" | "tareas" | "usuarios" | "flecha" | "buscar" | "salir" | "calendario" | "reloj" | "check" | "actualizar" | "descargar" | "campana" | "reportes" | "alerta" | "documento" | "mas" | "cerrar" | "ayuda" | "editar" | "ia" | "sol" | "luna" | "pantalla";
 const paths: Record<NombreIcono, string> = {
   documento: "M4 5a2 2 0 012-2h5v18H6a2 2 0 01-2-2V5zm7-2h7a2 2 0 012 2v14a2 2 0 01-2 2h-7M15 8h2m-2 4h2",
   mas: "M12 5v14M5 12h14",
@@ -21,6 +21,9 @@ const paths: Record<NombreIcono, string> = {
   calendario: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 012 2v14H3V6a2 2 0 012-2z",
   reloj: "M12 8v5l3 2M22 12a10 10 0 11-20 0 10 10 0 0120 0",
   check: "M5 12l4 4L19 6",
+  sol: "M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M16 12a4 4 0 11-8 0 4 4 0 018 0z",
+  luna: "M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",
+  pantalla: "M3 5h18v11H3zM8 20h8m-4-4v4",
 };
 export default function Icono({ nombre, className = "" }: { nombre: NombreIcono; className?: string }) {
   return <svg className={`shrink-0 ${className}`} width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[nombre]} /></svg>;

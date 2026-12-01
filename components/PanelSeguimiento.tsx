@@ -6,7 +6,7 @@ import type { Sesion } from "@/lib/auth";
 import type { DatosSeguimiento } from "@/lib/seguimiento";
 import type { ActividadDia } from "@/lib/actividad";
 import { ESTADOS_GRAFICO, coincidePlazo, estadosGrafico, plazosGrafico, resumenPanel, responsablesPanel } from "@/lib/panel";
-import { Anillo, Apiladas, Area, Columnas, Dona } from "./Graficos";
+import { Anillo, AnillosActividad, Apiladas, Area, Columnas, Dona } from "./Graficos";
 import Icono from "./Icono";
 import ResumenTareas from "./ResumenTareas";
 const plazoTexto = (d: number) => d < 0 ? `${-d} d de retraso` : d === 0 ? "Hoy" : d === 1 ? "Mañana" : `En ${d} días`;
@@ -36,6 +36,12 @@ export default function PanelSeguimiento({ datos, actividad, s }: { datos: Datos
     const dia = new Date(Date.parse(datos.hoy + "T12:00:00Z") - (29 - i) * 864e5).toISOString().slice(0, 10);
     return { dia, n: actividad.filter(a => a.dia === dia && enAlcance(a.id_proyecto)).reduce((n, a) => n + a.n, 0) };
   });
+  // Anillos: tareas abiertas con reporte en los últimos 3 días y tareas abiertas que aún no vencen.
+  const hace3 = new Date(Date.parse(datos.hoy + "T12:00:00Z") - 3 * 864e5).toISOString().slice(0, 10);
+  const abiertas = tareas.filter(t => t.estado !== "entregada");
+  const conReporte = abiertas.filter(t => t.fecha_ultimo_reporte && t.fecha_ultimo_reporte >= hace3).length;
+  const enFecha = abiertas.filter(t => t.dias >= 0).length;
+  const pctAbiertas = (n: number) => abiertas.length ? Math.round((n / abiertas.length) * 100) : 100;
   const limpiar = () => { setElegido("todos"); setPlazo("todas"); setFiltro("todas"); };
   const verTareas = (f: string) => { setPlazo("todas"); setFiltro(f); };
   return <div className="space-y-5">
@@ -48,10 +54,15 @@ export default function PanelSeguimiento({ datos, actividad, s }: { datos: Datos
     </div>
 
     <section className="bento-inicio" aria-label="Resumen">
-      <a href="#tareas" className="tarjeta-hero" onClick={() => verTareas("entregada")}>
-        <Anillo valor={r.porcentaje_entregado} tam={148} grosor={10} color="#4fd1b5" pista="#ffffff1f"><strong>{r.porcentaje_entregado}%</strong></Anillo>
-        <div><span>{colaborador ? "Mi avance" : "Avance del equipo"}</span><p><strong>{r.entregadas}</strong> de {r.tareas}</p><small>tareas entregadas</small></div>
-      </a>
+      <section className="panel tarjeta-anillos tarjeta-hero-anillos" aria-labelledby="anillos-inicio">
+        <h2 id="anillos-inicio">{colaborador ? "Mi semana" : "Así va el equipo"}</h2>
+        <p>{colaborador ? "Tu avance, tus reportes y tus plazos" : "Avance, reportes y plazos de las tareas"}</p>
+        <AnillosActividad titulo="Indicadores del día" tam={168} anillos={[
+          { id: "entregadas", nombre: "Entregadas", valor: r.porcentaje_entregado, detalle: `${r.entregadas} de ${r.tareas} tareas`, color: "var(--serie-entregada)", href: "#tareas" },
+          { id: "reportes", nombre: "Con reporte reciente", valor: pctAbiertas(conReporte), detalle: `${conReporte} de ${abiertas.length} abiertas, últimos 3 días`, color: "var(--serie-curso)", href: "#tareas" },
+          { id: "plazo", nombre: "Dentro de plazo", valor: pctAbiertas(enFecha), detalle: r.vencidas ? `${r.vencidas} ${r.vencidas === 1 ? "vencida" : "vencidas"}` : "Ninguna vencida", color: "var(--serie-pendiente)", href: "#tareas" },
+        ]} />
+      </section>
       <Link href={proyectoFiltro === "todos" ? "/proyectos" : `/proyectos/${proyectoFiltro}`} className="dato"><span className="dato-icono"><Icono nombre="proyectos" /></span><strong>{r.proyectos}</strong><span>Proyectos</span></Link>
       <a href="#tareas" className="dato dato-curso" onClick={() => verTareas("en_curso")}><span className="dato-icono"><Icono nombre="tareas" /></span><strong>{r.en_curso}</strong><span>En curso</span></a>
       <a href="#tareas" className="dato dato-semana" onClick={() => { setFiltro("todas"); setPlazo("semana"); }}><span className="dato-icono"><Icono nombre="calendario" /></span><strong>{r.proximos_7_dias}</strong><span>Próximos 7 días</span></a>
@@ -62,7 +73,7 @@ export default function PanelSeguimiento({ datos, actividad, s }: { datos: Datos
       <section className="panel"><div className="panel-cab"><h2 className="panel-tit">Estado de las tareas</h2></div><Dona datos={estadosGrafico(enPlazo)} etiqueta="tareas" activo={filtro} alElegir={id => setFiltro(filtro === id ? "todas" : id)} /></section>
       <section className="panel"><div className="panel-cab"><h2 className="panel-tit">Vencimientos</h2>{plazo !== "todas" && <button className="enlace text-xs" onClick={() => setPlazo("todas")}>Quitar filtro</button>}</div><Columnas datos={plazosGrafico(tareas)} activo={plazo} alElegir={id => { setPlazo(plazo === id ? "todas" : id); setFiltro("todas"); }} /></section>
       <section className="panel"><div className="panel-cab"><h2 className="panel-tit">Lo más urgente</h2><Link href="/alertas" className="enlace text-xs">Alertas</Link></div>
-        {proximas.length ? <ol className="urgentes">{proximas.map(t => <li key={t.id_tarea}><Link href={`/tareas/${t.id_tarea}/reportes`}><Anillo valor={t.avance ?? 0} tam={44} grosor={9} color={t.dias < 0 ? "#d03b3b" : "#6250d6"} pista={t.dias < 0 ? "#f8e1e1" : "#e9e6fa"}><strong>{t.avance === null ? "–" : `${t.avance}%`}</strong></Anillo><div><strong>{t.titulo}</strong><span className={t.dias < 0 ? "texto-alerta" : ""}>{plazoTexto(t.dias)}</span></div><Icono nombre="flecha" /></Link></li>)}</ol> : <p className="sin-datos"><Icono nombre="check" />{tareas.length ? "Todo entregado" : "Sin tareas asignadas"}</p>}
+        {proximas.length ? <ol className="urgentes">{proximas.map(t => <li key={t.id_tarea}><Link href={`/tareas/${t.id_tarea}/reportes`}><Anillo valor={t.avance ?? 0} tam={44} grosor={9} color={t.dias < 0 ? "var(--serie-vencida)" : "var(--serie-curso)"} pista={t.dias < 0 ? "var(--critico-suave)" : "var(--superficie-3)"}><strong>{t.avance === null ? "–" : `${t.avance}%`}</strong></Anillo><div><strong>{t.titulo}</strong><span className={t.dias < 0 ? "texto-alerta" : ""}>{plazoTexto(t.dias)}</span></div><Icono nombre="flecha" /></Link></li>)}</ol> : <p className="sin-datos"><Icono nombre="check" />{tareas.length ? "Todo entregado" : "Sin tareas asignadas"}</p>}
       </section>
     </div>
 
@@ -70,7 +81,7 @@ export default function PanelSeguimiento({ datos, actividad, s }: { datos: Datos
       <section className="panel"><div className="panel-cab"><h2 className="panel-tit">Reportes registrados <small>30 días</small></h2><strong className="cifra">{dias.reduce((n, d) => n + d.n, 0)}</strong></div><Area puntos={dias} /></section>
       <section className="panel"><div className="panel-cab"><h2 className="panel-tit">Proyectos</h2></div><Apiladas series={ESTADOS_GRAFICO} vacio="Aún no hay proyectos" filas={proyectos.slice(0, 6).map(p => ({ id: p.id_proyecto, nombre: p.nombre, href: `/proyectos/${p.id_proyecto}`, nota: `${p.total ? Math.round(p.entregadas / p.total * 100) : 0}%`, valores: [p.entregadas, p.en_curso, p.total - p.entregadas - p.en_curso] }))} /></section>
     </div>
-    <section className="panel"><div className="panel-cab"><h2 className="panel-tit">{colaborador ? "Mi carga de trabajo" : "Carga por responsable"}</h2></div><Apiladas series={[{ nombre: "Entregadas", color: "#0f9f85" }, { nombre: "Por entregar", color: "#6250d6" }, { nombre: "Vencidas", color: "#d03b3b" }]} vacio="Sin tareas para distribuir" filas={responsables.map(p => ({ id: p.id, nombre: p.nombre, nota: p.vencidas ? `${p.vencidas} ${p.vencidas === 1 ? "vencida" : "vencidas"} de ${p.total}` : `${p.total} tareas`, alerta: p.vencidas > 0, valores: [p.entregadas, p.total - p.entregadas - p.vencidas, p.vencidas] }))} /></section>
+    <section className="panel"><div className="panel-cab"><h2 className="panel-tit">{colaborador ? "Mi carga de trabajo" : "Carga por responsable"}</h2></div><Apiladas series={[{ nombre: "Entregadas", color: "var(--serie-entregada)" }, { nombre: "Por entregar", color: "var(--serie-curso)" }, { nombre: "Vencidas", color: "var(--serie-vencida)" }]} vacio="Sin tareas para distribuir" filas={responsables.map(p => ({ id: p.id, nombre: p.nombre, nota: p.vencidas ? `${p.vencidas} ${p.vencidas === 1 ? "vencida" : "vencidas"} de ${p.total}` : `${p.total} tareas`, alerta: p.vencidas > 0, valores: [p.entregadas, p.total - p.entregadas - p.vencidas, p.vencidas] }))} /></section>
     <ResumenTareas tareas={enPlazo} hayFiltrosExternos={proyectoFiltro !== "todos" || plazo !== "todas"} alLimpiarExternos={limpiar} mostrarMisTareas={s.rol !== "gerencia"} filtroSeleccionado={filtro} alFiltrar={setFiltro} />
   </div>;
 }
