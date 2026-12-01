@@ -1,4 +1,5 @@
-import webpush from "web-push";
+// web-push 4 es un módulo ESM sin exportación por defecto.
+import { sendNotification } from "web-push";
 import { query } from "@/lib/db";
 import type { Sesion } from "@/lib/auth";
 import { listarRecordatorios } from "@/lib/recordatorios";
@@ -20,7 +21,7 @@ async function enviar(subs: Fila[], m: Mensaje): Promise<number> {
   let ok = 0;
   for (const s of subs) {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+      await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify({ titulo: m.titulo, cuerpo: m.cuerpo.slice(0, 300), url: m.url }),
         { vapidDetails: { subject: cfg.sujeto, publicKey: cfg.publica, privateKey: cfg.privada }, TTL: 6 * 3600, timeout: 10000 });
       ok++;

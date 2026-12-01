@@ -33,7 +33,8 @@ export function conexionLibpq(url = process.env.DATABASE_URL) {
       temporal = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'noah-ca-')), 'ca.pem');
       fs.writeFileSync(temporal, process.env.DATABASE_CA_CERT.replace(/\\n/g, '\n'), { mode: 0o600 });
       env.PGSSLROOTCERT = temporal;
-    } else env.PGSSLROOTCERT = 'system';
+    } else if (process.env.DATABASE_CA_CERT_FILE && fs.existsSync(process.env.DATABASE_CA_CERT_FILE)) env.PGSSLROOTCERT = process.env.DATABASE_CA_CERT_FILE;
+    else env.PGSSLROOTCERT = 'system';
   } else env.PGSSLMODE = 'disable';
   return { url, env, limpiar: () => { if (temporal) fs.rmSync(path.dirname(temporal), { recursive: true, force: true }); } };
 }

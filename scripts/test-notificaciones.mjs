@@ -3,6 +3,7 @@
 // Requiere el servidor (con claves VAPID y CRON_SECRET) y la base de demostración activos.
 import { configDBDesdeEntorno } from '../lib/db-config.mjs';
 import { componerMensajes, suscripcionValida, turno } from '../lib/notificaciones-datos.mjs';
+import * as webpush from 'web-push';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 
@@ -12,6 +13,9 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 const lanza = (fn, m) => { assert.throws(fn, m); checks++; };
 const keys = { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' };
 const FCM = 'https://fcm.googleapis.com/fcm/send/prueba-' + Date.now();
+
+// web-push 4 solo tiene exportaciones con nombre: el código debe importarlas así.
+ok(typeof webpush.sendNotification === 'function' && typeof webpush.generateVAPIDKeys === 'function' && !('default' in webpush), 'web-push expone sendNotification y generateVAPIDKeys con nombre');
 
 // ---------- Suscripciones ----------
 eq(suscripcionValida({ endpoint: FCM, keys }).endpoint, FCM, 'Suscripción de Chrome (FCM)');

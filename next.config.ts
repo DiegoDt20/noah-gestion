@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { PHASE_PRODUCTION_SERVER } from 'next/constants';
+import { PHASE_PRODUCTION_SERVER } from 'next/constants.js';
 import { secretoSesion } from './lib/session-secret.mjs';
 import { createRequire, isBuiltin } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';

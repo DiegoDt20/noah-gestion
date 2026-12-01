@@ -417,6 +417,10 @@ Para verificar sesión, alcance y conexión con GitHub usando datos temporales, 
 
 El administrador y el jefe responsable pueden añadir, cambiar o quitar el enlace de GitHub desde el detalle de un proyecto existente. El campo vacío elimina solo el enlace guardado en Noah; no cambia el repositorio en GitHub. Verificación con el servidor y usuarios demo: `node --env-file=.env.local scripts/test-editar-repositorio.mjs`.
 
+### Despliegue con Docker
+
+`docker compose --env-file docker/produccion.env up -d` levanta la aplicación, PostgreSQL con TLS, el programador de notificaciones y respaldos, y Caddy con HTTPS automático. Guía completa para el VPS: [docs/despliegue-docker.md](docs/despliegue-docker.md).
+
 ### Activación de Claude: prueba real (30/11/2026)
 
 Con `ANTHROPIC_API_KEY` configurada y el modelo predeterminado `claude-haiku-5-5`, se probó con un proyecto, un cronograma y un reporte **ficticios** (borrados al terminar):

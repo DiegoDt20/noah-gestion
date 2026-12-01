@@ -1,0 +1,16 @@
+# Nada de secretos, bases locales, dependencias ni compilaciones previas dentro de la imagen.
+.git
+node_modules
+.next
+.local
+.local-pg
+.local-pg.log
+.env
+.env.*
+docker/produccion.env
+respaldos
+*.dump
+*.dump.parcial
+.vercel
+.claude
+*.log
