@@ -9,7 +9,7 @@ try {
  globalThis.fetch=async()=>{llamadas++;throw new Error('No debe llamar');};await falla(503);eq(llamadas,0,'Sin clave no sale tráfico');eq(estadoClaude(),{configurada:false,modelo:MODELO_CLAUDE});
  process.env.ANTHROPIC_API_KEY=' clave-ficticia ';process.env.ANTHROPIC_MODEL=' modelo-ficticio ';
  globalThis.fetch=async(url,init)=>{
-  llamadas++;eq(url,'https://api.anthropic.com/v1/messages');eq(init.headers['x-api-key'],'clave-ficticia');const b=JSON.parse(init.body);eq(b.model,'modelo-ficticio');eq(b.max_tokens,1200);eq(b.output_config.format.type,'json_schema');eq(b.output_config.format.schema,esquemaAsistente);eq(init.signal instanceof AbortSignal,true);
+  llamadas++;eq(url,'https://api.anthropic.com/v1/messages');eq(init.headers['x-api-key'],'clave-ficticia');const b=JSON.parse(init.body);eq(b.model,'modelo-ficticio');eq(b.max_tokens,16000);eq(b.output_config.format.type,'json_schema');eq(b.output_config.format.schema,esquemaAsistente);eq(init.signal instanceof AbortSignal,true);
   return Response.json({stop_reason:'end_turn',content:[{type:'text',text:'{"respuesta":"Prueba",'},{type:'text',text:'"citas":[]}'}]});
  };
  eq(await consulta(),{respuesta:'Prueba',citas:[]});eq(llamadas,1,'Una llamada sin reintentos automáticos');

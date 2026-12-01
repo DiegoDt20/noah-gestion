@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!p) return error("Proyecto no disponible", 404);
   const datos = {
     semana: { desde: parte.desde, hasta: parte.hasta },
-    proyecto: { nombre: p.nombre, estado: p.estado, fecha_entrega: p.fecha_entrega, dias_restantes: p.dias_restantes, tareas: p.total, entregadas: p.entregadas, avance_porcentaje: p.avance },
+    proyecto: { nombre: p.nombre, estado: p.estado, fecha_entrega: p.fecha_entrega, dias_restantes: p.dias_restantes, tareas: p.total, tareas_entregadas: p.entregadas, porcentaje_de_tareas_entregadas: p.avance },
     entregadas_en_la_semana: p.entregadas_semana,
     semaforo: p.semaforo, tareas_en_riesgo: p.riesgos.map(({ id_tarea: _, ...r }) => r),
     reportes_en_la_semana: p.reportes_semana, tareas_sin_reportes: p.sin_reportes,

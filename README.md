@@ -45,7 +45,7 @@ Se trabaja en **4 sprints de 3 semanas** (ciclo PPP2, semanas 17 a 32 del plan d
 | **Sprint 1** · Acceso, roles y usuarios | RF-01 Inicio de sesión · RF-02 Control de acceso por roles · RF-03 Gestión de usuarios y roles | 17 a 19 | ✅ Terminado |
 | **Sprint 2** · Proyectos y tareas | RF-04 Registro de proyectos · RF-05 Asignación de roles y tareas · RF-06 Estado de las tareas | 20 a 22 | ✅ Terminado |
 | **Sprint 3** · Reportes, panel y alertas | RF-07 a RF-11: registro de avance, recordatorios, consulta de reportes, panel de seguimiento y alertas | 23 a 25 | ✅ Terminado: RF-07 a RF-11 implementados |
-| **Sprint 4** · Documentos, IA y KPI | RF-12 a RF-16: procesamiento de documentos, contraste con IA, asistente, cálculo de KPI y exportación | 26 a 28 | 🚧 RF-12, RF-15 y RF-16 implementados; RF-13 y RF-14 pendientes |
+| **Sprint 4** · Documentos, IA y KPI | RF-12 a RF-16: procesamiento de documentos, contraste con IA, asistente, cálculo de KPI y exportación | 26 a 28 | ✅ Terminado: RF-12 a RF-16 (RF-13 y RF-14 aceptados con Claude real el 30/11/2026) |
 | **Cierre** | Pruebas de aceptación, despliegue en producción y documentación final | 29 a 32 | ⏳ Planificado |
 
 Al final de cada sprint se hace la revisión con el jefe de prácticas y la retrospectiva. Avance actual: **14 de 16 requerimientos (87,5 %)**.
@@ -416,6 +416,20 @@ Para un repositorio privado, quien administra el servidor puede configurar en `.
 Para verificar sesión, alcance y conexión con GitHub usando datos temporales, ejecuta `node --env-file=.env.local scripts/test-github-issues.mjs` con el servidor activo. La consulta se limita a la primera página y no incluye el cuerpo de los issues, hitos ni su organización por semanas.
 
 El administrador y el jefe responsable pueden añadir, cambiar o quitar el enlace de GitHub desde el detalle de un proyecto existente. El campo vacío elimina solo el enlace guardado en Noah; no cambia el repositorio en GitHub. Verificación con el servidor y usuarios demo: `node --env-file=.env.local scripts/test-editar-repositorio.mjs`.
+
+### Activación de Claude: prueba real (30/11/2026)
+
+Con `ANTHROPIC_API_KEY` configurada y el modelo predeterminado `claude-haiku-5-5`, se probó con un proyecto, un cronograma y un reporte **ficticios** (borrados al terminar):
+
+| Función | Resultado |
+|---|---|
+| RF-14 Asistente | Respondió la fecha de entrega citando literalmente el documento; ante una pregunta sin respuesta en los documentos contestó que no hay información suficiente. |
+| RF-13 Contraste | Detectó las dos contradicciones del reporte con el cronograma, cada una con su cita del documento verificada en el servidor. |
+| Parte semanal | Resumen y puntos clave con fuentes verificadas. |
+
+Ajustes surgidos de la prueba: el modelo razona antes de responder y ese razonamiento cuenta en `max_tokens`, por lo que el límite pasó de 1200 a 16000 (solo se cobra lo generado); el contraste exige que la cita provenga del documento y la compara sin tener en cuenta espacios; el parte distingue el porcentaje de tareas entregadas del avance de cada reporte. Las pruebas automáticas omiten las llamadas al proveedor cuando hay una clave real configurada, así que `test:todo` sigue sin generar tráfico externo.
+
+**Importante:** `npm run local` entrega al servidor las variables de `.env.local` al arrancar; después de cambiar la clave (u otra variable), detén el servidor con Ctrl+C y vuelve a iniciarlo. Conviene fijar un límite de gasto mensual en la consola de Anthropic.
 
 ### Semáforo predictivo (migración 017)
 

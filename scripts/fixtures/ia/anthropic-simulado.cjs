@@ -9,7 +9,7 @@ globalThis.fetch=async function(input,init){
   if(datos.semana&&Array.isArray(datos.reportes)){
    if(!payload.output_config?.format?.schema)throw new Error('Falta salida estructurada');
    const ids=datos.reportes.map(r=>r.id_reporte);const inventado=datos.proyecto.nombre.includes('reporteinventado');
-   return responder({content:[{type:'text',text:JSON.stringify({resumen:`El proyecto ${datos.proyecto.nombre} avanza al ${datos.proyecto.avance_porcentaje} %.`,puntos:[{texto:'Avance registrado en la semana.',reportes:inventado?[999999999]:ids.slice(0,1)}]})}]});
+   return responder({content:[{type:'text',text:JSON.stringify({resumen:`El proyecto ${datos.proyecto.nombre} avanza al ${datos.proyecto.porcentaje_de_tareas_entregadas} %.`,puntos:[{texto:'Avance registrado en la semana.',reportes:inventado?[999999999]:ids.slice(0,1)}]})}]});
   }
   const clave=datos.pregunta||datos.reporte;
   if(!payload.output_config?.format?.schema||payload.output_config.format.type!=='json_schema')throw new Error('Falta salida estructurada');
