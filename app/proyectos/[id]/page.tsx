@@ -18,6 +18,7 @@ import AsistenteIA from "@/components/AsistenteIA";
 import ContrasteIA from "@/components/ContrasteIA";
 import { indicadoresProyecto } from "@/lib/kpi";
 import { repositorioGithub } from "@/lib/github-repositorio";
+import { semaforos } from "@/lib/semaforo-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
     `SELECT m.id_usuario, m.rol_en_proyecto, u.nombres||' '||u.apellidos nombre FROM proyecto_miembro m JOIN usuario u ON u.id_usuario=m.id_usuario WHERE m.id_proyecto=$1 ORDER BY nombre`, [id]);
   const tareas = await query<any>(
     `SELECT t.*, t.fecha_entrega-(CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date dias, u.nombres||' '||u.apellidos responsable FROM tarea t JOIN usuario u ON u.id_usuario=t.id_responsable WHERE t.id_proyecto=$1 ORDER BY t.fecha_entrega`, [id]);
+  const sem = await semaforos(tareas.map(t => t.id_tarea));
   const candidatos = gestiona ? await query<any>(
     `SELECT u.id_usuario, u.nombres||' '||u.apellidos nombre FROM usuario u JOIN rol r ON r.id_rol=u.id_rol
       WHERE r.nombre='colaborador' AND u.activo AND u.id_usuario NOT IN (SELECT id_usuario FROM proyecto_miembro WHERE id_proyecto=$1) ORDER BY nombre`, [id]) : [];
@@ -80,9 +82,10 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
         <section className="panel"><div className="panel-cab"><h2 className="panel-tit">Vencimientos</h2></div><Columnas datos={plazosGrafico(tareas)} /></section>
         <section className="panel"><div className="panel-cab"><h2 className="panel-tit">Carga del equipo</h2></div><Apiladas series={ESTADOS_GRAFICO} vacio="Sin tareas asignadas" filas={carga} /></section>
       </div>
-      {kpi && <section className="panel mb-5" aria-labelledby="indicadores-proyecto"><div className="panel-cab"><div><h2 id="indicadores-proyecto" className="panel-tit">Indicadores del proyecto</h2></div><Ayuda>PTA: entregas a tiempo. RAT: reportes por tarea. TDR: días desde el vencimiento hasta la primera alerta registrada; depende de cuándo se revisaron las alertas.</Ayuda></div><dl className="kpi-grid">
+      {kpi && <section className="panel mb-5" aria-labelledby="indicadores-proyecto"><div className="panel-cab"><div><h2 id="indicadores-proyecto" className="panel-tit">Indicadores del proyecto</h2></div><Ayuda>PTA: entregas a tiempo. RAT: reportes por tarea. TDR: días desde el vencimiento hasta la primera alerta registrada; depende de cuándo se revisaron las alertas. Avisos anticipados: días entre el primer aviso de riesgo del semáforo y la fecha de entrega.</Ayuda></div><dl className="kpi-grid">
         <div>{kpi.pta !== null && <div className="barra"><span style={{ width: `${kpi.pta}%` }} /></div>}<dt>Entregas a tiempo</dt><dd>{kpi.pta === null ? "Sin datos suficientes" : `${kpi.pta.toLocaleString("es-PE", {maximumFractionDigits: 1})} %`}</dd><p>{kpi.entregas_sin_historial ? "Falta historial de entrega para una o más tareas." : `${kpi.entregadas_a_tiempo} de ${kpi.elegibles} tareas vencidas o entregadas`}</p></div>
         <div><dt>Reportes por tarea</dt><dd>{kpi.rat === null ? "Sin datos suficientes" : kpi.rat.toLocaleString("es-PE", {maximumFractionDigits: 2})}</dd><p>{kpi.reportes} reportes · {kpi.tareas} tareas</p></div>
+        <div><dt>Avisos anticipados</dt><dd>{kpi.anticipacion === null ? "Sin avisos" : `${kpi.anticipacion.toLocaleString("es-PE", {maximumFractionDigits: 1})} días antes`}</dd><p>{kpi.avisos} {kpi.avisos === 1 ? "tarea avisada" : "tareas avisadas"} por el semáforo antes de vencer</p></div>
         <div><dt>Detección de retrasos</dt><dd>{kpi.tdr === null ? "Sin datos suficientes" : `${kpi.tdr.toLocaleString("es-PE", {maximumFractionDigits: 1})} días`}</dd><p>{kpi.alertas} tareas con alerta de retraso registrada</p></div>
       </dl></section>}
       <div className="mb-5 grid gap-5 xl:grid-cols-3">
@@ -110,7 +113,7 @@ export default async function Proyecto({ params }: { params: Promise<{ id: strin
                   <div><label htmlFor="detalle-fecha_entrega" className="etiqueta">Fecha de entrega</label><input id="detalle-fecha_entrega" name="fecha_entrega" type="date" required min={p.fecha_inicio} max={p.fecha_entrega} className="campo" /></div>
                 </div>
               </Formulario></Modal>}</div>
-          <div className="p-5"><ListaTrabajo github={github?.replace(/\/$/, "").replace(/\.git$/i, "")} gestion={gestiona && !cerrado ? { miembros: miembrosActivos, inicio: p.fecha_inicio, fin: p.fecha_entrega, github } : undefined} tareas={tareas.map(t=>({...t,editable:!cerrado && (s.rol === "administrador" || t.id_responsable === s.id || (s.rol === "jefe_area" && p.id_jefe === s.id)),verReportes:s.rol !== "colaborador" || t.id_responsable === s.id}))} /></div>
+          <div className="p-5"><ListaTrabajo github={github?.replace(/\/$/, "").replace(/\.git$/i, "")} gestion={gestiona && !cerrado ? { miembros: miembrosActivos, inicio: p.fecha_inicio, fin: p.fecha_entrega, github } : undefined} tareas={tareas.map(t=>({...t,semaforo:sem.get(t.id_tarea)??null,editable:!cerrado && (s.rol === "administrador" || t.id_responsable === s.id || (s.rol === "jefe_area" && p.id_jefe === s.id)),verReportes:s.rol !== "colaborador" || t.id_responsable === s.id}))} /></div>
 
         </div>
       </div>

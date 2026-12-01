@@ -417,6 +417,24 @@ Para verificar sesión, alcance y conexión con GitHub usando datos temporales, 
 
 El administrador y el jefe responsable pueden añadir, cambiar o quitar el enlace de GitHub desde el detalle de un proyecto existente. El campo vacío elimina solo el enlace guardado en Noah; no cambia el repositorio en GitHub. Verificación con el servidor y usuarios demo: `node --env-file=.env.local scripts/test-editar-repositorio.mjs`.
 
+### Semáforo predictivo (migración 017)
+
+Cada tarea sin entregar muestra un color calculado con el ritmo de sus reportes de avance, con la explicación del cálculo («Al ritmo de 4 % por día laborable terminaría el 12/12; vence el 08/12»):
+
+| Color | Significado |
+|---|---|
+| Verde · A tiempo | Al ritmo actual termina con más de 2 días laborables de margen. |
+| Ámbar · En riesgo | Margen de 2 días o menos, avance estancado en los últimos 3 reportes, o estimación preliminar (menos de 3 días con reporte). |
+| Rojo · Atrasará / Vencida | Al ritmo actual terminaría después de su fecha (con al menos 3 días de reporte), o ya venció. |
+| Gris · Sin datos | Menos de dos días con reporte: no se estima. |
+
+- El ritmo se calcula con los últimos 6 días con reporte y solo cuenta días laborables.
+- **Ajuste por historial:** en cada área se compara, en las tareas ya entregadas, lo que el ritmo a mitad de camino prometía con lo que realmente tardaron. La mediana (entre 0,8 y 2, con al menos 3 casos) corrige la estimación.
+- **Alerta «Riesgo de atraso»:** cuando una tarea aún no vencida está en rojo, se genera un aviso anticipado en Alertas. Se resuelve solo si el ritmo mejora; al vencer, la reemplaza la alerta de tarea vencida.
+- **Indicador «Avisos anticipados»** en cada proyecto: días entre el primer aviso de riesgo y la fecha de entrega.
+- **Evaluación:** `npm run evaluar:semaforo` recalcula el semáforo día por día sobre las tareas ya entregadas y mide cuántos atrasos habría anticipado, con cuánta antelación y con cuántas falsas alarmas (solo lectura). Con menos de 10 tareas el resultado es orientativo.
+- Pruebas: `npm run test:semaforo` (reglas, ajuste, evaluación y alerta de punta a punta).
+
 ### Proyectos vinculados con GitHub (migración 016)
 
 - **Importar un repositorio en uso:** en Proyectos, «Importar desde GitHub» (jefe de área o administrador). Se escribe la URL, Noah muestra los issues abiertos (hasta 300) y propone un responsable por cada uno según el usuario de GitHub registrado en Noah, y una fecha según el hito. El jefe revisa, desmarca lo que no corresponde y crea el proyecto: los responsables pasan al equipo y cada issue elegido queda como tarea vinculada.
@@ -658,7 +676,7 @@ Se recorrió el plan de verificación (puntos 1 a 8, 10 y 11) usando únicamente
 
 **Pruebas** (servidor y base demo activos; `TEST_BASE_URL` si no es el puerto 3000)
 
-- `npm run test:todo` ejecuta los 21 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **21/21 correctos**.
+- `npm run test:todo` ejecuta los 22 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **22/22 correctos**.
 - Nuevas: `test:usuarios` (148 verificaciones: creación, edición, acceso por rol, visibilidad del colaborador y de cada jefe, revocación por desactivación/rol/contraseña/cierre, tokens alterados, bloqueo por intentos, flujo completo de proyecto con reasignación, vencimientos, retiro de integrantes, cierre y reapertura), `test:exportacion` (28: permisos, alcance por rol, filtros, BOM, fórmulas neutralizadas) y `test:respaldo` (13: respaldo, restauración en base temporal y comparación byte a byte).
 - `npm run revisar:interfaz` recorre con Chromium sin ventana todas las pantallas de cada rol a 375 px y 1366 px: detecta desbordes horizontales, controles sin nombre accesible, errores de consola y guarda capturas. Resultado: **sin desbordes horizontales en ninguna vista**; se apiló la cabecera del proyecto en celular. Quedan controles menores de 24 px en el panel de inicio en celular (revisión visual pendiente).
 - Se actualizaron dos pruebas antiguas de IA al mensaje vigente sin clave, y RF-12 ahora espera 401 (sesión revocada) para un usuario desactivado.

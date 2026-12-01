@@ -39,7 +39,9 @@
     "test:todo": "node scripts/probar-todo.mjs",
     "db:init": "node --env-file=.env.local scripts/init-real.mjs",
     "test:github": "node --env-file=.env.local scripts/test-github-vinculos.mjs",
-    "presentacion": "node --env-file=.env.local scripts/presentacion.mjs"
+    "presentacion": "node --env-file=.env.local scripts/presentacion.mjs",
+    "test:semaforo": "node --env-file=.env.local scripts/test-semaforo.mjs",
+    "evaluar:semaforo": "node --env-file=.env.local scripts/evaluar-semaforo.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

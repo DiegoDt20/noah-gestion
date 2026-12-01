@@ -94,7 +94,7 @@ CREATE TABLE alerta (
     id_tarea         INTEGER     NOT NULL REFERENCES tarea(id_tarea) ON DELETE CASCADE,
     id_atendido_por  INTEGER     REFERENCES usuario(id_usuario),
     tipo             VARCHAR(20) NOT NULL
-                     CHECK (tipo IN ('tarea_vencida','sin_actualizar','sin_reporte')),
+                     CHECK (tipo IN ('tarea_vencida','sin_actualizar','sin_reporte','riesgo_atraso')),
     mensaje          VARCHAR(250) NOT NULL,
     estado           VARCHAR(10) NOT NULL DEFAULT 'abierta'
                      CHECK (estado IN ('abierta','atendida','resuelta')),

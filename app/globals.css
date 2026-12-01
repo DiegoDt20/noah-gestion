@@ -281,6 +281,7 @@ button.columna:hover, .columna[aria-pressed="true"] { background: #f1effd; }
 .alerta-icono, .reminder-symbol { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: #edeafc; color: var(--color-marca); }
 .alerta-tarea_vencida .alerta-icono, .alerta-tarea_vencida .alerta-chip { background: #fbdcdc; color: #9a2020; }
 .alerta-sin_reporte .alerta-icono, .alerta-sin_reporte .alerta-chip { background: #fdf0dc; color: #8a4f00; }
+.alerta-riesgo_atraso .alerta-icono, .alerta-riesgo_atraso .alerta-chip { background: #fbe0ea; color: #8f1c47; }
 .alerta-sin_actualizar .alerta-chip { background: #edeafc; color: #3f31ac; }
 .alert-list > li { display: flex; flex-wrap: wrap; column-gap: 22px; align-items: flex-start; }
 .alerta-cab, .alert-action-history, .alert-list > li > p { width: 100%; }
@@ -321,7 +322,7 @@ button.columna:hover, .columna[aria-pressed="true"] { background: #f1effd; }
   .buscador { width: 270px; }
   .project-card-grid, .user-card-grid, .report-filters, .alert-filter-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .report-search { grid-column: 1/-1; }
-  .kpi-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (min-width: 768px) { .kanban-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .rejilla-2 { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (min-width: 1024px) {
@@ -352,3 +353,5 @@ button.columna:hover, .columna[aria-pressed="true"] { background: #f1effd; }
 }
 @media (max-width: 639px) { .tarjeta-hero { padding: 20px; gap: 18px; } .dato { min-height: 146px; padding: 16px; } .alerta-detalle, .alerta-detalle[open], .alert-attend[open] { margin-left: 0; } .cronograma li, .crono-eje { grid-template-columns: 92px 1fr 38px; gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+@media (min-width: 1024px) { .kpi-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }

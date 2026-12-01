@@ -16,6 +16,7 @@ const PASOS = [
   ['RF-09 Consulta de reportes', npm, ['run', '-s', 'test:rf09']],
   ['RF-10 Panel', npm, ['run', '-s', 'test:rf10']],
   ['RF-11 Alertas', npm, ['run', '-s', 'test:rf11']],
+  ['Semáforo predictivo', npm, ['run', '-s', 'test:semaforo']],
   ['RF-12 Documentos', npm, ['run', '-s', 'test:rf12']],
   ['RF-15 Indicadores', process.execPath, ['--env-file=.env.local', 'scripts/test-rf15.mjs']],
   ['RF-16 Exportación', npm, ['run', '-s', 'test:exportacion']],
