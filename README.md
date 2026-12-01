@@ -442,6 +442,15 @@ Menú **Seguimiento → Parte semanal** (gerencia, administración y jefes de á
 - **Redacción con IA (opcional):** «Redactar con IA» envía a Claude los datos de la semana y el último reporte de cada tarea, y devuelve un resumen con puntos clave. Cada punto solo puede citar reportes suministrados; el servidor verifica las citas y rechaza la redacción si alguna no existe. Disponible para gerencia y jefes cuando se configura `ANTHROPIC_API_KEY`; sin clave, el parte funciona igual y el botón indica que está pendiente de activación.
 - Pruebas: `npm run test:parte` (contenido, alcance y verificación de citas) y la prueba de IA simulada (redacción válida y cita inventada), ambas sin tráfico externo.
 
+### App instalable y notificaciones (migración 018)
+
+- **Instalar:** el sistema se puede instalar como aplicación en el celular o la computadora («Instalar app» en Chrome/Edge, «Agregar a inicio» en iPhone). Usa el manifiesto `/manifest.webmanifest` y el service worker `/sw.js`; no guarda datos en caché, siempre consulta en línea.
+- **Activar notificaciones:** en **Recordatorios → Activar notificaciones** (por navegador; hasta 10 dispositivos por persona). «Enviar prueba» comprueba que llegan. En iPhone primero hay que instalar la app (iOS 16.4 o superior).
+- **Qué se envía:** a cada colaborador, sus reportes pendientes sin ver; a jefes, gerencia y administración, los pendientes de sus proyectos; y a todos, las alertas nuevas de **riesgo de atraso** o **tarea vencida** de su alcance. Cada aviso se registra para no repetirlo (recordatorios: como mucho uno por turno de mañana y tarde).
+- **Envío programado:** `GET /api/notificaciones/enviar` con `Authorization: Bearer CRON_SECRET`. En Vercel lo invoca `vercel.json` de lunes a viernes a las 08:30 y 16:30 (hora de Lima); en local, `npm run notificar`. Las notificaciones solo llegan a direcciones de los servicios de push de los navegadores (Google, Mozilla, Apple, Microsoft).
+- **Configuración:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`), `VAPID_SUBJECT` (URL https o `mailto:` de contacto) y `CRON_SECRET`. Sin ellas, la app se instala igual y el botón indica que las notificaciones no están configuradas.
+- Pruebas: `npm run test:notificaciones` (validación de destinos, composición de avisos, API, envío programado y archivos públicos), sin enviar notificaciones reales.
+
 ### Proyectos vinculados con GitHub (migración 016)
 
 - **Importar un repositorio en uso:** en Proyectos, «Importar desde GitHub» (jefe de área o administrador). Se escribe la URL, Noah muestra los issues abiertos (hasta 300) y propone un responsable por cada uno según el usuario de GitHub registrado en Noah, y una fecha según el hito. El jefe revisa, desmarca lo que no corresponde y crea el proyecto: los responsables pasan al equipo y cada issue elegido queda como tarea vinculada.
@@ -683,7 +692,7 @@ Se recorrió el plan de verificación (puntos 1 a 8, 10 y 11) usando únicamente
 
 **Pruebas** (servidor y base demo activos; `TEST_BASE_URL` si no es el puerto 3000)
 
-- `npm run test:todo` ejecuta los 23 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **23/23 correctos**.
+- `npm run test:todo` ejecuta los 24 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **24/24 correctos**.
 - Nuevas: `test:usuarios` (148 verificaciones: creación, edición, acceso por rol, visibilidad del colaborador y de cada jefe, revocación por desactivación/rol/contraseña/cierre, tokens alterados, bloqueo por intentos, flujo completo de proyecto con reasignación, vencimientos, retiro de integrantes, cierre y reapertura), `test:exportacion` (28: permisos, alcance por rol, filtros, BOM, fórmulas neutralizadas) y `test:respaldo` (13: respaldo, restauración en base temporal y comparación byte a byte).
 - `npm run revisar:interfaz` recorre con Chromium sin ventana todas las pantallas de cada rol a 375 px y 1366 px: detecta desbordes horizontales, controles sin nombre accesible, errores de consola y guarda capturas. Resultado: **sin desbordes horizontales en ninguna vista**; se apiló la cabecera del proyecto en celular. Quedan controles menores de 24 px en el panel de inicio en celular (revisión visual pendiente).
 - Se actualizaron dos pruebas antiguas de IA al mensaje vigente sin clave, y RF-12 ahora espera 401 (sesión revocada) para un usuario desactivado.

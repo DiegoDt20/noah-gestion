@@ -18,6 +18,7 @@ const PASOS = [
   ['RF-11 Alertas', npm, ['run', '-s', 'test:rf11']],
   ['Semáforo predictivo', npm, ['run', '-s', 'test:semaforo']],
   ['Parte semanal', npm, ['run', '-s', 'test:parte']],
+  ['Notificaciones y app instalable', npm, ['run', '-s', 'test:notificaciones']],
   ['RF-12 Documentos', npm, ['run', '-s', 'test:rf12']],
   ['RF-15 Indicadores', process.execPath, ['--env-file=.env.local', 'scripts/test-rf15.mjs']],
   ['RF-16 Exportación', npm, ['run', '-s', 'test:exportacion']],

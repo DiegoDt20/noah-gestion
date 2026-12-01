@@ -42,7 +42,9 @@
     "presentacion": "node --env-file=.env.local scripts/presentacion.mjs",
     "test:semaforo": "node --env-file=.env.local scripts/test-semaforo.mjs",
     "evaluar:semaforo": "node --env-file=.env.local scripts/evaluar-semaforo.mjs",
-    "test:parte": "node --env-file=.env.local scripts/test-parte-semanal.mjs"
+    "test:parte": "node --env-file=.env.local scripts/test-parte-semanal.mjs",
+    "test:notificaciones": "node --env-file=.env.local scripts/test-notificaciones.mjs",
+    "notificar": "node --env-file=.env.local scripts/notificar.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -53,6 +55,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "unpdf": "^2.1.0",
+    "web-push": "^4.0.0",
     "yauzl": "^3.4.0"
   },
   "devDependencies": {
@@ -61,6 +64,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "postcss": "^8.5.32",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3"

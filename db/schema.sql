@@ -3,7 +3,7 @@
 -- NOAH TECH SOLUTIONS S.A.C.  |  Motor: PostgreSQL 14 o superior
 -- =====================================================================
 
-DROP TABLE IF EXISTS historial_tarea, login_intento, consulta_asistente, observacion_ia, fragmento_documento, documento,
+DROP TABLE IF EXISTS notificacion_envio, suscripcion_push, historial_tarea, login_intento, consulta_asistente, observacion_ia, fragmento_documento, documento,
                      recordatorio_lectura, alerta, reporte_avance, historial_estado, tarea,
                      proyecto_miembro, proyecto, usuario, area, rol CASCADE;
 
@@ -207,3 +207,22 @@ ALTER TABLE usuario ADD COLUMN IF NOT EXISTS github_login VARCHAR(39);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_usuario_github_login ON usuario (lower(github_login)) WHERE github_login IS NOT NULL;
 ALTER TABLE tarea ADD COLUMN IF NOT EXISTS github_issue INTEGER CONSTRAINT tarea_github_issue_check CHECK (github_issue IS NULL OR github_issue > 0);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tarea_github_issue ON tarea (id_proyecto, github_issue) WHERE github_issue IS NOT NULL;
+
+-- Notificaciones push (migración 018).
+CREATE TABLE IF NOT EXISTS suscripcion_push (
+    id_suscripcion SERIAL       PRIMARY KEY,
+    id_usuario     INTEGER      NOT NULL REFERENCES usuario(id_usuario) ON DELETE CASCADE,
+    endpoint       VARCHAR(1000) NOT NULL UNIQUE,
+    p256dh         VARCHAR(200) NOT NULL,
+    auth           VARCHAR(50)  NOT NULL,
+    creado_en      TIMESTAMP    NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')
+);
+CREATE INDEX IF NOT EXISTS idx_suscripcion_push_usuario ON suscripcion_push(id_usuario);
+CREATE TABLE IF NOT EXISTS notificacion_envio (
+    id_usuario INTEGER     NOT NULL REFERENCES usuario(id_usuario) ON DELETE CASCADE,
+    clave      VARCHAR(80) NOT NULL,
+    enviado_en TIMESTAMP   NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima'),
+    PRIMARY KEY (id_usuario, clave)
+);
+ALTER TABLE suscripcion_push ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notificacion_envio ENABLE ROW LEVEL SECURITY;

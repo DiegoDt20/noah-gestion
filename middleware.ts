@@ -3,7 +3,9 @@ import { verificar } from "@/lib/token";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const publica = pathname === "/login" || pathname.startsWith("/api/auth") || pathname === "/api/salud";
+  // Además: manifiesto, service worker e íconos de la app instalable, y el envío programado (protegido con CRON_SECRET).
+  const publica = pathname === "/login" || pathname.startsWith("/api/auth") || pathname === "/api/salud"
+    || pathname === "/manifest.webmanifest" || pathname === "/sw.js" || pathname.startsWith("/iconos/") || pathname === "/api/notificaciones/enviar";
   const token = req.cookies.get("token")?.value;
   const s = token ? await verificar(token) : null;
 

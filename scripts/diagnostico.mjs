@@ -55,6 +55,7 @@ if (url) {
         '013 repositorio GitHub': "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='proyecto' AND column_name='repositorio_github') ok",
         '014 límite de acceso': "SELECT to_regclass('public.login_intento') IS NOT NULL ok",
         '015 sesiones e historial de tareas': "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='usuario' AND column_name='sesion_version') AND to_regclass('public.historial_tarea') IS NOT NULL ok",
+        '018 notificaciones push': "SELECT to_regclass('public.suscripcion_push') IS NOT NULL AND to_regclass('public.notificacion_envio') IS NOT NULL ok",
         '017 alerta de riesgo de atraso': "SELECT pg_get_constraintdef(oid) LIKE '%riesgo_atraso%' ok FROM pg_constraint WHERE conname='alerta_tipo_check'",
         '016 vínculos con GitHub': "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='tarea' AND column_name='github_issue') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='usuario' AND column_name='github_login') ok",
       };
