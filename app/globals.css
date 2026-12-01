@@ -355,3 +355,11 @@ button.columna:hover, .columna[aria-pressed="true"] { background: #f1effd; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 
 @media (min-width: 1024px) { .kpi-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+
+/* Impresión (parte semanal y otras vistas): sin menú, a ancho completo y sin cortar cada proyecto */
+@media print {
+  .app-nav { display: none !important; }
+  .app-main { margin-left: 0 !important; padding: 0 !important; }
+  .panel { box-shadow: none !important; break-inside: avoid; }
+  body { background: #fff !important; }
+}

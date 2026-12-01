@@ -435,6 +435,13 @@ Cada tarea sin entregar muestra un color calculado con el ritmo de sus reportes 
 - **Evaluación:** `npm run evaluar:semaforo` recalcula el semáforo día por día sobre las tareas ya entregadas y mide cuántos atrasos habría anticipado, con cuánta antelación y con cuántas falsas alarmas (solo lectura). Con menos de 10 tareas el resultado es orientativo.
 - Pruebas: `npm run test:semaforo` (reglas, ajuste, evaluación y alerta de punta a punta).
 
+### Parte semanal
+
+Menú **Seguimiento → Parte semanal** (gerencia, administración y jefes de área; cada jefe ve sus proyectos). Resume los últimos 7 días de cada proyecto abierto o cerrado en la semana: avance, entregas de la semana (y si fueron a tiempo), reportes registrados, alertas nuevas y abiertas, semáforo de las tareas abiertas, riesgos con su motivo, próximas entregas y tareas sin reportes. «Imprimir o guardar PDF» lo deja listo para enviar.
+
+- **Redacción con IA (opcional):** «Redactar con IA» envía a Claude los datos de la semana y el último reporte de cada tarea, y devuelve un resumen con puntos clave. Cada punto solo puede citar reportes suministrados; el servidor verifica las citas y rechaza la redacción si alguna no existe. Disponible para gerencia y jefes cuando se configura `ANTHROPIC_API_KEY`; sin clave, el parte funciona igual y el botón indica que está pendiente de activación.
+- Pruebas: `npm run test:parte` (contenido, alcance y verificación de citas) y la prueba de IA simulada (redacción válida y cita inventada), ambas sin tráfico externo.
+
 ### Proyectos vinculados con GitHub (migración 016)
 
 - **Importar un repositorio en uso:** en Proyectos, «Importar desde GitHub» (jefe de área o administrador). Se escribe la URL, Noah muestra los issues abiertos (hasta 300) y propone un responsable por cada uno según el usuario de GitHub registrado en Noah, y una fecha según el hito. El jefe revisa, desmarca lo que no corresponde y crea el proyecto: los responsables pasan al equipo y cada issue elegido queda como tarea vinculada.
@@ -676,7 +683,7 @@ Se recorrió el plan de verificación (puntos 1 a 8, 10 y 11) usando únicamente
 
 **Pruebas** (servidor y base demo activos; `TEST_BASE_URL` si no es el puerto 3000)
 
-- `npm run test:todo` ejecuta los 22 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **22/22 correctos**.
+- `npm run test:todo` ejecuta los 23 grupos en orden y resume el resultado (sin llamadas a Anthropic ni GitHub). Último resultado: **23/23 correctos**.
 - Nuevas: `test:usuarios` (148 verificaciones: creación, edición, acceso por rol, visibilidad del colaborador y de cada jefe, revocación por desactivación/rol/contraseña/cierre, tokens alterados, bloqueo por intentos, flujo completo de proyecto con reasignación, vencimientos, retiro de integrantes, cierre y reapertura), `test:exportacion` (28: permisos, alcance por rol, filtros, BOM, fórmulas neutralizadas) y `test:respaldo` (13: respaldo, restauración en base temporal y comparación byte a byte).
 - `npm run revisar:interfaz` recorre con Chromium sin ventana todas las pantallas de cada rol a 375 px y 1366 px: detecta desbordes horizontales, controles sin nombre accesible, errores de consola y guarda capturas. Resultado: **sin desbordes horizontales en ninguna vista**; se apiló la cabecera del proyecto en celular. Quedan controles menores de 24 px en el panel de inicio en celular (revisión visual pendiente).
 - Se actualizaron dos pruebas antiguas de IA al mensaje vigente sin clave, y RF-12 ahora espera 401 (sesión revocada) para un usuario desactivado.

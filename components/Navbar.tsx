@@ -28,6 +28,7 @@ export default function Navbar({ s }: { s: Sesion }) {
     { href: "/documentos", t: "Documentos", i: "documento" },
     { href: "/reportes", t: "Reportes", i: "reportes" },
     { href: "/alertas", t: "Alertas", i: "alerta" },
+    ...(s.rol !== "colaborador" ? [{ href: "/parte-semanal", t: "Parte semanal", i: "reportes" as const }] : []),
     { href: "/recordatorios", t: "Recordatorios", i: "campana" },
     ...(s.rol === "administrador" ? [{ href: "/usuarios", t: "Usuarios y roles", i: "usuarios" as const }] : []),
   ];
@@ -35,7 +36,7 @@ export default function Navbar({ s }: { s: Sesion }) {
   const iniciales = s.nombre.split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase();
   const grupos = [
     { titulo: "Trabajo", enlaces: enlaces.filter(e => ["/", "/proyectos", "/mis-tareas"].includes(e.href)) },
-    { titulo: "Seguimiento", enlaces: enlaces.filter(e => ["/documentos", "/reportes", "/alertas", "/recordatorios"].includes(e.href)) },
+    { titulo: "Seguimiento", enlaces: enlaces.filter(e => ["/documentos", "/reportes", "/parte-semanal", "/alertas", "/recordatorios"].includes(e.href)) },
     { titulo: "Equipo", enlaces: enlaces.filter(e => e.href === "/usuarios") },
   ].filter(g => g.enlaces.length);
   return <>

@@ -15,6 +15,7 @@ export async function middleware(req: NextRequest) {
   // RF-02: control de acceso por rol a nivel de rutas
   if (s && pathname.startsWith("/usuarios") && s.rol !== "administrador") return NextResponse.redirect(new URL("/", req.url));
   if (s && pathname.startsWith("/mis-tareas") && s.rol === "gerencia") return NextResponse.redirect(new URL("/", req.url));
+  if (s && pathname.startsWith("/parte-semanal") && s.rol === "colaborador") return NextResponse.redirect(new URL("/", req.url));
   return NextResponse.next();
 }
 

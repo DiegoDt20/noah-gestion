@@ -5,6 +5,12 @@ globalThis.fetch=async function(input,init){
  if(url.hostname==='api.anthropic.com' && url.pathname==='/v1/messages'){
   const responder=body=>Response.json({stop_reason:"end_turn",...body});
   const payload=JSON.parse(init.body);const datos=JSON.parse(payload.messages[0].content);
+  // Parte semanal: cita el primer reporte suministrado, o uno inventado si el nombre del proyecto lo pide.
+  if(datos.semana&&Array.isArray(datos.reportes)){
+   if(!payload.output_config?.format?.schema)throw new Error('Falta salida estructurada');
+   const ids=datos.reportes.map(r=>r.id_reporte);const inventado=datos.proyecto.nombre.includes('reporteinventado');
+   return responder({content:[{type:'text',text:JSON.stringify({resumen:`El proyecto ${datos.proyecto.nombre} avanza al ${datos.proyecto.avance_porcentaje} %.`,puntos:[{texto:'Avance registrado en la semana.',reportes:inventado?[999999999]:ids.slice(0,1)}]})}]});
+  }
   const clave=datos.pregunta||datos.reporte;
   if(!payload.output_config?.format?.schema||payload.output_config.format.type!=='json_schema')throw new Error('Falta salida estructurada');
   if(clave.includes('limitedeia'))return new Response('{}',{status:429,headers:{'retry-after':'9'}});
