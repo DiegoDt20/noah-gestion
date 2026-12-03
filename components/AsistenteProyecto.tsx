@@ -3,6 +3,21 @@ import { useRef, useState } from "react";
 import Icono from "./Icono";
 
 type Turno = { pregunta: string; respuesta: string; fuentes: string[] };
+/** Formato mínimo y seguro de la respuesta: **negrita**, `código` y viñetas «- ». Se construyen elementos React; nunca HTML del modelo. */
+function enLinea(t: string) {
+  return t.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i) =>
+    p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={i}>{p.slice(2, -2)}</strong>
+    : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? <code key={i} className="rounded bg-[var(--superficie-3)] px-1 text-[0.85em]">{p.slice(1, -1)}</code>
+    : p);
+}
+function Formato({ texto }: { texto: string }) {
+  return <div className="space-y-1.5">{texto.split("\n").map((l, i) => {
+    const m = l.match(/^(\s*)[-*•]\s+(.*)$/);
+    if (m) return <p key={i} className="flex gap-2" style={{ paddingLeft: Math.min(3, Math.floor(m[1].length / 2)) * 16 }}><span aria-hidden="true">•</span><span>{enLinea(m[2])}</span></p>;
+    return l.trim() ? <p key={i}>{enLinea(l.replace(/^#+\s*/, ""))}</p> : null;
+  })}</div>;
+}
+
 const SUGERENCIAS = ["¿Cómo va el avance del proyecto?", "¿En qué se quedó cada integrante?", "¿Qué tareas están en riesgo y por qué?", "¿Qué se hizo esta semana?"];
 const SUGERENCIAS_GITHUB = ["¿Qué issues siguen abiertos?", "¿Cómo está organizado el código?"];
 
@@ -40,7 +55,7 @@ export default function AsistenteProyecto({ proyecto, disponible, conGithub }: {
           <div key={i} className="space-y-2">
             <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-[var(--marca-suave)] px-4 py-2 text-sm">{t.pregunta}</p>
             <div className="max-w-[92%] rounded-2xl bg-[var(--superficie-2)] px-4 py-3 text-sm leading-6">
-              <p className="whitespace-pre-wrap">{t.respuesta}</p>
+              <Formato texto={t.respuesta} />
               {t.fuentes.length > 0 && <p className="mt-2 text-xs text-suave">Consultado: {t.fuentes.join(" · ")}</p>}
             </div>
           </div>
