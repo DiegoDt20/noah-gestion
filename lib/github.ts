@@ -53,3 +53,24 @@ export async function consultarRepo(r: Repo, ruta: string, paginas = 1): Promise
   }
   return { datos: todos, hay_mas };
 }
+
+/**
+ * Búsqueda de código dentro del repositorio (API de búsqueda de GitHub). Exige autenticación:
+ * solo funciona en repositorios autorizados con GITHUB_READ_TOKEN (GITHUB_REPOSITORIES).
+ */
+export async function buscarCodigo(r: Repo, texto: string): Promise<{ ruta: string; url: string | null }[]> {
+  const t = token(r);
+  if (!t) throw new ErrorGithub(403, "La búsqueda de código necesita que el repositorio esté autorizado con un token de GitHub.");
+  const q = encodeURIComponent(`${texto} repo:${r.owner}/${r.nombre}`);
+  let res: Response;
+  try {
+    res = await fetch(`https://api.github.com/search/code?q=${q}&per_page=20`, {
+      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "noah-gestion", Authorization: `Bearer ${t}` },
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+    });
+  } catch { throw new ErrorGithub(503, "No se pudo conectar con GitHub. Inténtalo de nuevo."); }
+  if (res.status === 403 || res.status === 429) throw new ErrorGithub(503, "GitHub limitó la búsqueda de código; inténtalo en un minuto.");
+  if (!res.ok) throw new ErrorGithub(502, "GitHub no pudo buscar en el código.");
+  const d = await res.json().catch(() => null) as { items?: { path?: unknown; html_url?: unknown }[] } | null;
+  return (d?.items ?? []).filter(i => typeof i.path === "string").map(i => ({ ruta: i.path as string, url: typeof i.html_url === "string" ? i.html_url : null }));
+}

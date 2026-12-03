@@ -4,7 +4,21 @@ globalThis.fetch=async function(input,init){
  const url=new URL(typeof input==='string'?input:input.url);
  if(url.hostname==='api.anthropic.com' && url.pathname==='/v1/messages'){
   const responder=body=>Response.json({stop_reason:"end_turn",...body});
-  const payload=JSON.parse(init.body);const datos=JSON.parse(payload.messages[0].content);
+  const payload=JSON.parse(init.body);
+  // Asistente con herramientas: 1.ª vuelta pide herramientas; 2.ª exige el bloque de razonamiento intacto y los resultados juntos.
+  if(Array.isArray(payload.tools)&&payload.tools.some(t=>t.name==='resumen_proyecto')){
+   const msgs=payload.messages,ultimo=msgs[msgs.length-1];
+   if(typeof ultimo.content==='string'){
+    const pide=ultimo.content.includes('repositorio')?[{type:'tool_use',id:'tu_3',name:'github_issues',input:{estado:'open'}}]:[{type:'tool_use',id:'tu_1',name:'resumen_proyecto',input:{}},{type:'tool_use',id:'tu_2',name:'tareas',input:{responsable:'Carlos'}}];
+    return responder({stop_reason:'tool_use',content:[{type:'thinking',thinking:'',signature:'firma-simulada'},...pide]});
+   }
+   const previo=msgs[msgs.length-2];
+   if(!Array.isArray(previo.content)||!previo.content.some(b=>b.type==='thinking'&&b.signature==='firma-simulada'))return new Response('{"error":"falta el bloque de razonamiento"}',{status:400});
+   const resultados=ultimo.content.filter(b=>b.type==='tool_result');
+   if(resultados.length!==previo.content.filter(b=>b.type==='tool_use').length)return new Response('{"error":"faltan resultados"}',{status:400});
+   return responder({content:[{type:'text',text:'Resumen simulado: '+resultados.map(b=>b.content).join(' | ').slice(0,4000)}]});
+  }
+  const datos=JSON.parse(payload.messages[0].content);
   // Parte semanal: cita el primer reporte suministrado, o uno inventado si el nombre del proyecto lo pide.
   if(datos.semana&&Array.isArray(datos.reportes)){
    if(!payload.output_config?.format?.schema)throw new Error('Falta salida estructurada');

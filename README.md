@@ -422,6 +422,15 @@ El administrador y el jefe responsable pueden añadir, cambiar o quitar el enlac
 
 `docker compose --env-file docker/produccion.env up -d` levanta la aplicación, PostgreSQL con TLS, el programador de notificaciones y respaldos, y Caddy con HTTPS automático. Guía completa para el VPS: [docs/despliegue-docker.md](docs/despliegue-docker.md).
 
+### Asistente del proyecto (IA con herramientas)
+
+En el detalle del proyecto, **«Asistente del proyecto»** responde preguntas de gestión y técnicas: «¿Cómo va el avance?», «¿En qué se quedó Mirella?», «¿Qué tareas están en riesgo?», «¿Qué issues siguen abiertos?», «¿Cómo se genera el XML?». Claude decide qué consultar y usa herramientas de **solo lectura**, fijadas al proyecto autorizado:
+
+- **Noah:** resumen del proyecto (avance, estados, semáforo, alertas y equipo), tareas por persona o estado, reportes recientes, historial de una tarea y búsqueda en los documentos.
+- **GitHub** (si el proyecto tiene repositorio): issues (con su tarea vinculada), detalle y comentarios de un issue, pull requests, commits, archivos y carpetas, lectura de código con números de línea y búsqueda en el código (esta última solo en repositorios autorizados con token).
+
+Cada respuesta indica qué se consultó. Hasta 8 consultas a Claude por pregunta; los resultados de las herramientas se tratan como datos no confiables. Admite preguntas de seguimiento (últimos 4 turnos). Gerencia y administración: todos los proyectos; jefe: los suyos. Las consultas quedan en «Consultas guardadas». Prueba sin red: la prueba de IA simulada verifica el bucle (razonamiento devuelto intacto y resultados juntos), los permisos y las herramientas no disponibles.
+
 ### Activación de Claude: prueba real (30/11/2026)
 
 Con `ANTHROPIC_API_KEY` configurada y el modelo predeterminado `claude-haiku-5-5`, se probó con un proyecto, un cronograma y un reporte **ficticios** (borrados al terminar):
